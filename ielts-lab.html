@@ -1,0 +1,1740 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>IELTS Lab — Practice &amp; Coach (Band 7.0+)</title>
+<meta name="claude:search" content="IELTS Lab is a single-page IELTS practice app for learners targeting Band 7.0-7.5. It shows a reading passage, listening transcript or writing task on the left and interactive questions on the right: multiple choice, True/False/Not Given, gap fill and matching headings. After each answer a Smart Answer and Mistake Coach panel explains in Indonesian why the answer is right, what the trap was, and a three-step method, with the clue sentence highlighted in the passage. Includes a question navigator, practice and exam timer modes, localStorage autosave and a JSON import modal for adding question batches.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Merriweather:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#F8FAFC; --card:#FFFFFF; --ink:#0F172A; --ink-2:#475569; --ink-3:#94A3B8;
+  --line:#E6EDF5; --brand:#4F46E5; --brand-soft:#EEF2FF;
+  --ok:#059669; --ok-soft:#ECFDF5; --bad:#E11D48; --bad-soft:#FFF1F2;
+  --warn:#D97706; --warn-soft:#FFFBEB; --mark:#FDE68A;
+  --r:20px; --r-sm:12px;
+  --clay:8px 8px 22px rgba(148,163,184,.22), -6px -6px 18px rgba(255,255,255,.95);
+  --clay-sm:4px 4px 12px rgba(148,163,184,.18), -3px -3px 10px rgba(255,255,255,.9);
+  --clay-in:inset 3px 3px 8px rgba(148,163,184,.22), inset -3px -3px 8px rgba(255,255,255,.95);
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{
+  background:var(--bg); color:var(--ink);
+  font-family:'Inter',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
+  font-size:15px; line-height:1.6; -webkit-font-smoothing:antialiased;
+}
+button,select,input,textarea{font-family:inherit;font-size:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none}
+
+/* ---------- top bar ---------- */
+.topbar{
+  position:sticky; top:0; z-index:40; background:rgba(248,250,252,.88);
+  backdrop-filter:blur(10px); border-bottom:1px solid var(--line);
+}
+.topbar-in{max-width:1500px;margin:0 auto;padding:10px 18px;display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:10px;font-weight:700;letter-spacing:-.2px}
+.logo{width:34px;height:34px;border-radius:11px;background:linear-gradient(145deg,#6366F1,#4338CA);
+  box-shadow:var(--clay-sm);display:grid;place-items:center;color:#fff;font-size:13px;font-weight:700}
+.brand small{display:block;font-weight:500;font-size:11px;color:var(--ink-3);letter-spacing:0}
+.ctrl{display:flex;align-items:center;gap:7px}
+.ctrl label{font-size:11px;font-weight:600;color:var(--ink-3);text-transform:uppercase;letter-spacing:.5px}
+select,.pill-input{
+  background:var(--card); border:1px solid var(--line); border-radius:var(--r-sm);
+  padding:7px 10px; box-shadow:var(--clay-sm); font-weight:500; outline:none;
+}
+select:focus-visible,button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
+.spacer{flex:1 1 auto}
+.stat{background:var(--card);border-radius:var(--r-sm);box-shadow:var(--clay-sm);padding:6px 12px;min-width:92px}
+.stat b{display:block;font-size:15px;line-height:1.2}
+.stat span{font-size:10px;color:var(--ink-3);text-transform:uppercase;letter-spacing:.6px;font-weight:600}
+.btn{
+  background:var(--card); border-radius:var(--r-sm); box-shadow:var(--clay-sm);
+  padding:8px 14px; font-weight:600; border:1px solid var(--line); transition:transform .12s, box-shadow .12s;
+}
+.btn:hover{transform:translateY(-1px)}
+.btn:active{box-shadow:var(--clay-in);transform:none}
+.btn-primary{background:linear-gradient(145deg,#6366F1,#4338CA);color:#fff;border-color:transparent}
+.btn-ghost{box-shadow:none;background:transparent;border-color:var(--line)}
+.btn-sm{padding:5px 10px;font-size:13px;border-radius:10px}
+.progress-wrap{flex:1 1 220px;min-width:180px;max-width:360px}
+.progress-meta{display:flex;justify-content:space-between;font-size:11px;font-weight:600;color:var(--ink-3);margin-bottom:4px}
+.track{height:10px;border-radius:99px;background:#E8EEF6;box-shadow:var(--clay-in);overflow:hidden}
+.track>i{display:block;height:100%;width:0;border-radius:99px;background:linear-gradient(90deg,#818CF8,#4338CA);transition:width .35s}
+.timer{font-variant-numeric:tabular-nums;font-weight:700}
+.timer.low{color:var(--bad)}
+
+@media (max-width:700px){
+  .topbar{position:static}
+  .topbar-in{gap:8px;padding:10px 12px}
+  .brand{flex:1 1 100%}
+  .ctrl{flex:1 1 30%}
+  .ctrl label{display:none}
+  .ctrl select{width:100%}
+  .spacer{display:none}
+  .progress-wrap{flex:1 1 100%;max-width:none;min-width:0;width:100%;order:9}
+  .stat{flex:1 1 auto;min-width:0}
+  .shell{padding:12px}
+  .card{padding:16px}
+}
+
+/* ---------- layout ---------- */
+.shell{max-width:1500px;margin:0 auto;padding:18px;display:grid;grid-template-columns:1.05fr .95fr;gap:18px;align-items:start}
+@media (max-width:980px){.shell{grid-template-columns:1fr}}
+.card{background:var(--card);border-radius:var(--r);box-shadow:var(--clay);padding:22px}
+.card+.card{margin-top:16px}
+.pane-left{position:sticky;top:78px}
+@media (max-width:980px){.pane-left{position:static}}
+.eyebrow{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.tag{font-size:11px;font-weight:700;letter-spacing:.4px;text-transform:uppercase;padding:4px 9px;border-radius:99px;background:var(--brand-soft);color:#4338CA}
+.tag.alt{background:#F1F5F9;color:var(--ink-2)}
+.tag.band{background:var(--warn-soft);color:#B45309}
+h1,h2,h3{letter-spacing:-.3px;margin:0}
+.passage-title{font-family:'Merriweather',Georgia,serif;font-size:21px;line-height:1.35;margin-bottom:10px}
+.passage{font-family:'Merriweather',Georgia,serif;font-size:15.5px;line-height:1.85;color:#1E293B}
+.passage p{margin:0 0 14px}
+.passage .para-no{font-family:'Inter',sans-serif;font-size:11px;font-weight:700;color:var(--ink-3);margin-right:6px}
+.passage mark{background:var(--mark);padding:2px 1px;border-radius:3px;box-shadow:0 0 0 3px var(--mark)}
+.transcript{font-family:'Inter',sans-serif;font-size:14.5px;line-height:1.8}
+.transcript .spk{font-weight:700;color:var(--brand)}
+.hint-row{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px;padding-top:14px;border-top:1px solid var(--line)}
+
+/* ---------- question ---------- */
+.qhead{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:6px}
+.qnum{font-size:12px;font-weight:700;color:var(--ink-3);letter-spacing:.4px}
+.qprompt{font-size:17px;font-weight:600;line-height:1.5;margin:8px 0 4px}
+.qinstr{font-size:13px;color:var(--ink-2);background:#F8FAFC;border:1px dashed var(--line);border-radius:var(--r-sm);padding:9px 12px;margin:10px 0 16px}
+.opts{display:grid;gap:10px}
+.opt{
+  display:flex;gap:11px;align-items:flex-start;text-align:left;width:100%;
+  background:var(--card);border:1.5px solid var(--line);border-radius:14px;padding:12px 14px;
+  box-shadow:var(--clay-sm);transition:border-color .12s, transform .12s;
+}
+.opt:hover:not(:disabled){transform:translateY(-1px);border-color:#C7D2FE}
+.opt .key{flex:0 0 24px;height:24px;border-radius:8px;background:#F1F5F9;display:grid;place-items:center;font-size:12px;font-weight:700;color:var(--ink-2)}
+.opt.sel{border-color:var(--brand);background:var(--brand-soft)}
+.opt.sel .key{background:var(--brand);color:#fff}
+.opt.right{border-color:var(--ok);background:var(--ok-soft)}
+.opt.right .key{background:var(--ok);color:#fff}
+.opt.wrong{border-color:var(--bad);background:var(--bad-soft)}
+.opt.wrong .key{background:var(--bad);color:#fff}
+.opt:disabled{cursor:default;opacity:1}
+.gap-row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.gap-in{
+  flex:1 1 220px;background:var(--card);border:1.5px solid var(--line);border-radius:14px;
+  padding:12px 14px;box-shadow:var(--clay-in);font-weight:600;letter-spacing:.2px;outline:none;
+}
+.gap-in.right{border-color:var(--ok);background:var(--ok-soft)}
+.gap-in.wrong{border-color:var(--bad);background:var(--bad-soft)}
+.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px;align-items:center}
+.match-grid{display:grid;gap:10px}
+.match-list{background:#F8FAFC;border:1px solid var(--line);border-radius:var(--r-sm);padding:12px 14px;font-size:14px}
+.match-list ol{margin:6px 0 0;padding-left:20px}
+.match-list li{margin:3px 0}
+
+/* ---------- coach ---------- */
+.coach{margin-top:18px;display:none}
+.coach.show{display:block;animation:rise .28s ease}
+@keyframes rise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.verdict{border-radius:16px;padding:14px 16px;display:flex;gap:12px;align-items:flex-start;box-shadow:var(--clay-sm)}
+.verdict.ok{background:var(--ok-soft);border:1.5px solid #A7F3D0}
+.verdict.bad{background:var(--bad-soft);border:1.5px solid #FECDD3}
+.verdict .ic{flex:0 0 32px;height:32px;border-radius:11px;display:grid;place-items:center;color:#fff;font-weight:700}
+.verdict.ok .ic{background:var(--ok)} .verdict.bad .ic{background:var(--bad)}
+.verdict h3{font-size:16px} .verdict p{margin:4px 0 0;font-size:13.5px;color:var(--ink-2)}
+.ans-line{font-weight:700}
+.ans-line .mine{color:var(--bad)} .ans-line .key-ans{color:var(--ok)}
+.block{margin-top:12px;border:1px solid var(--line);border-radius:16px;overflow:hidden;background:var(--card);box-shadow:var(--clay-sm)}
+.block>h4{
+  margin:0;padding:11px 14px;font-size:13px;font-weight:700;display:flex;gap:9px;align-items:center;
+  background:#F8FAFC;border-bottom:1px solid var(--line);
+}
+.block>h4 .dot{width:8px;height:8px;border-radius:99px;background:var(--brand)}
+.block.trap>h4{background:var(--warn-soft)} .block.trap>h4 .dot{background:var(--warn)}
+.block.formula>h4{background:var(--brand-soft)}
+.block .body{padding:13px 15px;font-size:14px}
+.block .body p{margin:0 0 9px} .block .body p:last-child{margin:0}
+.kw{font-weight:700;color:#4338CA;background:var(--brand-soft);padding:1px 5px;border-radius:5px}
+.en{font-style:italic;color:var(--ink-2)}
+.steps{counter-reset:s;display:grid;gap:9px}
+.step{display:flex;gap:11px;align-items:flex-start}
+.step .n{counter-increment:s;flex:0 0 24px;height:24px;border-radius:8px;background:var(--brand);color:#fff;
+  display:grid;place-items:center;font-size:12px;font-weight:700}
+.step .n::before{content:counter(s)}
+.evidence{margin-top:10px;background:var(--warn-soft);border:1px dashed #FCD34D;border-radius:var(--r-sm);padding:11px 13px;
+  font-family:'Merriweather',Georgia,serif;font-size:14px;line-height:1.7}
+.evidence span{display:block;font-family:'Inter',sans-serif;font-size:11px;font-weight:700;color:#B45309;
+  text-transform:uppercase;letter-spacing:.5px;margin-bottom:5px}
+
+/* ---------- navigator drawer ---------- */
+.scrim{position:fixed;inset:0;background:rgba(15,23,42,.38);opacity:0;pointer-events:none;transition:opacity .25s;z-index:60}
+.scrim.show{opacity:1;pointer-events:auto}
+.drawer{
+  position:fixed;top:0;right:0;height:100%;width:min(430px,92vw);background:var(--bg);z-index:70;
+  box-shadow:-18px 0 40px rgba(15,23,42,.18);transform:translateX(102%);transition:transform .28s ease;
+  display:flex;flex-direction:column;
+}
+.drawer.show{transform:none}
+.drawer header{padding:16px 18px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:10px}
+.drawer header h3{font-size:16px;flex:1}
+.drawer .scrollable{overflow:auto;padding:16px 18px;flex:1}
+.legend{display:flex;gap:12px;flex-wrap:wrap;font-size:11.5px;font-weight:600;color:var(--ink-2);margin-bottom:12px}
+.legend i{width:11px;height:11px;border-radius:4px;display:inline-block;margin-right:5px;vertical-align:-1px}
+.pages{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+.page-btn{font-size:12px;font-weight:700;padding:5px 9px;border-radius:9px;background:var(--card);box-shadow:var(--clay-sm);border:1px solid var(--line)}
+.page-btn.on{background:var(--brand);color:#fff;border-color:transparent}
+.navgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(44px,1fr));gap:7px}
+.nav-cell{
+  aspect-ratio:1;border-radius:11px;background:var(--card);border:1.5px solid var(--line);
+  font-size:12px;font-weight:700;color:var(--ink-2);display:grid;place-items:center;position:relative;box-shadow:var(--clay-sm);
+}
+.nav-cell.ok{background:var(--ok-soft);border-color:#6EE7B7;color:#047857}
+.nav-cell.bad{background:var(--bad-soft);border-color:#FDA4AF;color:#BE123C}
+.nav-cell.cur{outline:2.5px solid var(--brand);outline-offset:1px}
+.nav-cell .bm{position:absolute;top:2px;right:3px;font-size:9px}
+
+/* ---------- modal ---------- */
+.modal{
+  position:fixed;z-index:80;inset:0;display:none;place-items:center;padding:18px;
+  background:rgba(15,23,42,.4);
+}
+.modal.show{display:grid}
+.modal .sheet{background:var(--bg);border-radius:var(--r);box-shadow:var(--clay);width:min(680px,100%);max-height:88vh;overflow:auto;padding:22px}
+textarea{
+  width:100%;min-height:200px;background:var(--card);border:1px solid var(--line);border-radius:var(--r-sm);
+  padding:12px;box-shadow:var(--clay-in);font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12.5px;line-height:1.6;outline:none;resize:vertical;
+}
+.note{font-size:13px;color:var(--ink-2);background:var(--card);border:1px solid var(--line);border-radius:var(--r-sm);padding:12px;box-shadow:var(--clay-sm)}
+.note code{background:#F1F5F9;padding:1px 5px;border-radius:5px;font-size:12px}
+.msg{font-size:13px;font-weight:600;margin-top:10px}
+.msg.ok{color:var(--ok)} .msg.bad{color:var(--bad)}
+.toast{
+  position:fixed;left:50%;bottom:26px;transform:translate(-50%,160%);opacity:0;pointer-events:none;z-index:90;
+  background:#0F172A;color:#fff;padding:11px 18px;border-radius:99px;font-size:13.5px;font-weight:600;
+  box-shadow:0 12px 30px rgba(15,23,42,.3);transition:transform .3s, opacity .3s;
+}
+.toast.show{transform:translate(-50%,0);opacity:1}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.empty{text-align:center;color:var(--ink-3);padding:40px 10px;font-weight:600}
+.wrong-list{display:grid;gap:8px;margin-top:10px}
+.wrong-item{display:flex;gap:10px;align-items:center;background:var(--card);border:1px solid var(--line);
+  border-radius:var(--r-sm);padding:9px 12px;box-shadow:var(--clay-sm);font-size:13px}
+.wrong-item b{color:var(--bad)}
+.wrong-item .go{margin-left:auto}
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-in">
+    <div class="brand">
+      <div class="logo">IL</div>
+      <div>IELTS Lab<small>Band 7.0–7.5+ Coach</small></div>
+    </div>
+
+    <div class="ctrl">
+      <label for="fSkill">Skill</label>
+      <select id="fSkill" aria-label="Filter skill">
+        <option value="all">All Skills</option>
+        <option value="reading">Reading</option>
+        <option value="listening">Listening Transcript</option>
+        <option value="grammar">Grammar / Lexical</option>
+        <option value="writing">Writing Task 1 &amp; 2</option>
+      </select>
+    </div>
+
+    <div class="ctrl">
+      <label for="fBand">Target</label>
+      <select id="fBand" aria-label="Filter band target">
+        <option value="all">All Bands</option>
+        <option value="6">Band 6.0</option>
+        <option value="7">Band 7.0</option>
+        <option value="8">Band 8.0</option>
+      </select>
+    </div>
+
+    <div class="ctrl">
+      <label for="fMode">Mode</label>
+      <select id="fMode" aria-label="Practice or exam mode">
+        <option value="practice">Practice (untimed)</option>
+        <option value="exam">Exam (timed)</option>
+      </select>
+      <span class="timer" id="timer" hidden>20:00</span>
+    </div>
+
+    <div class="spacer"></div>
+
+    <div class="progress-wrap">
+      <div class="progress-meta"><span id="progLabel">Completed: 0 / 1000</span><span id="accLabel">Akurasi 0%</span></div>
+      <div class="track"><i id="progBar"></i></div>
+    </div>
+
+    <div class="stat"><b id="scoreVal">0</b><span>Score</span></div>
+    <button class="btn btn-sm" id="btnImport">+ JSON</button>
+    <button class="btn btn-sm btn-primary" id="btnNav">☰ Navigator</button>
+  </div>
+</header>
+
+<main class="shell">
+  <section class="pane pane-left" id="paneLeft"></section>
+  <section class="pane pane-right" id="paneRight"></section>
+</main>
+
+<div class="scrim" id="scrim"></div>
+<aside class="drawer" id="drawer" aria-label="Question navigator">
+  <header>
+    <h3>Question Navigator</h3>
+    <button class="btn btn-sm btn-ghost" id="btnReset">Reset</button>
+    <button class="btn btn-sm" id="btnCloseNav">✕</button>
+  </header>
+  <div class="scrollable">
+    <div class="legend">
+      <span><i style="background:#fff;border:1.5px solid var(--line)"></i>Unanswered</span>
+      <span><i style="background:#A7F3D0"></i>Correct</span>
+      <span><i style="background:#FDA4AF"></i>Needs Review</span>
+      <span><i style="background:var(--mark)"></i>★ Bookmark</span>
+    </div>
+    <div class="pages" id="pages"></div>
+    <div class="navgrid" id="navgrid"></div>
+    <h3 style="margin:22px 0 0;font-size:14px">Riwayat Jawaban Salah</h3>
+    <div class="wrong-list" id="wrongList"></div>
+  </div>
+</aside>
+
+<div class="modal" id="modal">
+  <div class="sheet">
+    <div style="display:flex;align-items:center;gap:10px;margin-bottom:12px">
+      <h3 style="flex:1;font-size:18px">Add More Questions (JSON)</h3>
+      <button class="btn btn-sm" id="btnCloseModal">✕</button>
+    </div>
+    <div class="note">
+      Tempel array JSON di bawah, lalu klik <b>Import</b>. Soal langsung masuk ke bank tanpa mengedit file HTML.
+      Format minimum: <code>skill</code>, <code>type</code> (<code>mcq</code> / <code>tfng</code> / <code>gap</code> / <code>headings</code>),
+      <code>prompt</code>, <code>options</code>, <code>answer</code>, <code>coach</code>.
+      <button class="btn btn-sm btn-ghost" id="btnSample" style="margin-top:10px">Isi contoh format</button>
+      <button class="btn btn-sm btn-ghost" id="btnExport" style="margin-top:10px">Export progress JSON</button>
+    </div>
+    <textarea id="jsonBox" spellcheck="false" placeholder="[ { &quot;skill&quot;: &quot;grammar&quot;, ... } ]" style="margin-top:12px"></textarea>
+    <div class="actions">
+      <button class="btn btn-primary" id="btnDoImport">Import</button>
+      <button class="btn btn-ghost" id="btnClearImported">Hapus soal impor</button>
+      <span class="msg" id="importMsg"></span>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* =====================================================================
+   LAYER 1 — PASSAGES + QUESTION_BANK  (20 authentic-style starters)
+   Edit, delete or add freely. Every question object supports:
+     id, skill, band, type, topic, passage, instr, prompt,
+     options[], bank[], answer, alt[], evidence, coach{why,trap,steps[]}
+   ===================================================================== */
+
+var PASSAGES = {
+  coral: {
+    kind: "reading",
+    label: "Reading Passage — Environment",
+    title: "The Quiet Collapse of Coral",
+    paras: [
+      { t: "A", text: "Coral reefs occupy less than one per cent of the ocean floor, yet they shelter roughly a quarter of all marine species. This density has earned them the nickname 'the rainforests of the sea'. What makes a reef possible is not the coral animal alone but a partnership: tiny algae called zooxanthellae live inside the coral's tissue, converting sunlight into sugars that supply up to ninety per cent of the coral's energy." },
+      { t: "B", text: "When the surrounding water grows too warm, that partnership breaks down. The coral expels its algae and loses its colour, a process known as bleaching. A bleached coral is not yet a dead coral; if temperatures fall back within a few weeks, the algae can return and the colony may recover fully. The danger is repetition. Reefs that once bleached every twenty-seven years are now bleaching every six, far too frequently for slow-growing species to rebuild." },
+      { t: "C", text: "Marine biologists disagree about which response deserves funding. One group argues for assisted evolution, breeding heat-tolerant corals in tanks and transplanting them onto damaged reefs. Critics reply that such projects are costly and can only ever cover a tiny fraction of reef area, and that the money would achieve more if spent on cutting emissions. A third position, increasingly common, treats the two approaches as complementary rather than competing." },
+      { t: "D", text: "Economically the stakes are rarely disputed. Reefs supply food and storm protection to an estimated half a billion people, and the fisheries and tourism they support are worth tens of billions of dollars each year. The cost of protecting them, by almost every published estimate, remains lower than the cost of replacing what they provide." }
+    ]
+  },
+
+  classroom: {
+    kind: "reading",
+    label: "Reading Passage — Technology &amp; Education",
+    title: "Machines in the Classroom",
+    paras: [
+      { t: "A", text: "The first teaching machines appeared long before the first computers. In 1924 Sidney Pressey built a device that asked a question, waited for a lever to be pulled, and only moved on when the answer was right. Pressey predicted an industrial revolution in education. It did not arrive: teachers found the machines rigid, and the devices were quietly shelved." },
+      { t: "B", text: "Modern adaptive software differs in one respect that matters. Rather than following a fixed path, it records every response and adjusts the next task to the learner's current level, so two students in the same class may spend a lesson on entirely different exercises. Trials in mathematics have reported gains equivalent to several months of extra instruction." },
+      { t: "C", text: "Those gains, however, are not evenly spread. The students who benefit most are those who already study independently; learners who need prompting tend to drift when a screen replaces a watchful adult. Several large trials found no average effect at all once the schools with the strongest existing support were excluded." },
+      { t: "D", text: "What has emerged is a more modest claim. Software is reliable at drill, the repeated, gradable practice that consumes a great deal of classroom time, and poor at the work teachers describe as the heart of the job: noticing confusion before a student can name it. The sensible division of labour follows from that." }
+    ]
+  },
+
+  sleep: {
+    kind: "transcript",
+    label: "Listening Transcript — Health (Lecture, Section 4)",
+    title: "Sleep Debt and Self-Assessment",
+    paras: [
+      { t: "LECTURER", text: "Good morning. Today we are looking at sleep debt, the gap between the sleep you need and the sleep you actually get." },
+      { t: "LECTURER", text: "Let me start with a number that surprises people. In the study we will be discussing, participants were restricted to six hours a night for two weeks. By day fourteen their reaction times were as poor as those of people who had stayed awake for twenty-four hours straight. What the researchers found most striking, though, was that these participants rated their own sleepiness as only mildly elevated." },
+      { t: "LECTURER", text: "So the first point to take away is this: we lose the ability to judge our own impairment. Self-report is unreliable here." },
+      { t: "LECTURER", text: "Second, recovery is slower than most people assume. A single long weekend does not clear a fortnight of restriction; in laboratory conditions, full recovery of attention took closer to a week of unrestricted sleep." },
+      { t: "LECTURER", text: "Finally, a practical note. Of all the habits we tested, the one with the clearest effect was a fixed wake-up time, more effective in our data than a fixed bedtime. Light exposure in the first hour after waking reinforced it." }
+    ]
+  },
+
+  roads: {
+    kind: "reading",
+    label: "Reading Passage — History",
+    title: "The Roads That Outlived an Empire",
+    paras: [
+      { t: "A", text: "The Roman road network eventually ran to around eighty thousand kilometres of paved surface. Its purpose was never primarily commercial. Roads were built to move soldiers quickly, and the engineers answered to the army; trade followed the legions rather than the reverse." },
+      { t: "B", text: "The method was consistent enough to be recognisable two thousand years later. Surveyors cut a trench, laid a foundation of large stones, added gravel and sand, and finished with fitted paving blocks cambered so that rain ran off into drainage ditches at either side. Where a straight line was possible it was taken, even at the cost of cutting through a hillside." },
+      { t: "C", text: "Many modern European routes still follow these alignments, not because the stones survive, since most do not, but because the surveying was sound. A line chosen for dry ground and gentle gradients in the first century tends to remain a sensible line today." }
+    ]
+  },
+
+  task1: {
+    kind: "task",
+    label: "Writing Task 1 — Academic",
+    title: "Household internet access, 2005 vs 2020",
+    paras: [
+      { t: "TASK", text: "The chart below shows the percentage of households with home internet access in four countries in 2005 and 2020. Summarise the information by selecting and reporting the main features, and make comparisons where relevant. Write at least 150 words." },
+      { t: "DATA", text: "Norway: 64% to 98%. Japan: 48% to 93%. Mexico: 9% to 61%. Kenya: 2% to 29%." }
+    ]
+  },
+
+  task2: {
+    kind: "task",
+    label: "Writing Task 2 — Discussion Essay",
+    title: "Should university tuition be free?",
+    paras: [
+      { t: "TASK", text: "Some people believe that university education should be free for all students, while others argue that students should pay their own tuition fees. Discuss both views and give your own opinion. Write at least 250 words." },
+      { t: "NOTE", text: "In a discussion essay the examiner looks for a clear position that is maintained throughout, both views covered fairly, and each body paragraph controlled by one topic sentence." }
+    ]
+  },
+
+  grammar0: {
+    kind: "task",
+    label: "Grammar / Lexical Resource",
+    title: "Sentence-level accuracy",
+    paras: [
+      { t: "FOCUS", text: "Grammatical Range and Accuracy is one of four scoring criteria in Writing and Speaking. At Band 7 the examiner expects frequent error-free sentences and flexible use of complex structures." }
+    ]
+  }
+};
+
+var HEADING_BANK = [
+  "i. An early invention that failed to spread",
+  "ii. How adaptive software changes a lesson",
+  "iii. Who actually gains from the technology",
+  "iv. A narrower but clearer role",
+  "v. The cost of equipping every classroom",
+  "vi. Teacher resistance to all assessment"
+];
+
+/* ============================  QUESTION_BANK  ============================
+   >>> PASTE NEW BATCHES INSIDE THIS ARRAY (or use the "+ JSON" modal) <<<
+   ======================================================================== */
+var QUESTION_BANK = [
+
+  /* ---------- Reading: Environment ---------- */
+  {
+    id: "R-ENV-01", skill: "reading", band: 7, type: "tfng", topic: "Environment", passage: "coral",
+    instr: "Do the following statements agree with the information in the passage? Choose TRUE, FALSE or NOT GIVEN.",
+    prompt: "Zooxanthellae provide most of the energy that a coral colony needs.",
+    answer: "True",
+    evidence: "tiny algae called zooxanthellae live inside the coral's tissue, converting sunlight into sugars that supply up to ninety per cent of the coral's energy",
+    coach: {
+      why: "Paragraf A menyebut algae itu memasok <span class='kw'>up to ninety per cent</span> dari energi koral. Sembilan puluh persen = <span class='kw'>most</span> (sebagian besar). Angka di teks dan kata umum di pertanyaan berarti hal yang sama, jadi jawabannya <b>TRUE</b>.",
+      trap: "Banyak peserta memilih NOT GIVEN karena kata <span class='en'>most</span> tidak muncul di teks. Ingat: IELTS hampir selalu <span class='kw'>memparafrase</span>. Angka (90%) boleh dijawab dengan kata kuantitas (most), dan itu tetap TRUE selama tidak ada pembatas lain seperti <span class='en'>only</span> atau <span class='en'>all</span>.",
+      steps: [
+        "Ambil kata kunci yang paling susah diparafrase dulu: nama ilmiah <span class='kw'>zooxanthellae</span>. Scan teks, temukan di paragraf A.",
+        "Bandingkan makna, bukan kata. <span class='en'>up to ninety per cent of the coral's energy</span> vs <span class='en'>most of the energy</span> &rarr; sama.",
+        "Cek kata pembatas di pertanyaan (<span class='en'>all / only / never / most</span>). Hanya ada <span class='en'>most</span>, dan teks mendukungnya &rarr; TRUE."
+      ]
+    }
+  },
+  {
+    id: "R-ENV-02", skill: "reading", band: 7, type: "tfng", topic: "Environment", passage: "coral",
+    instr: "Do the following statements agree with the information in the passage? Choose TRUE, FALSE or NOT GIVEN.",
+    prompt: "A coral that has bleached can never recover.",
+    answer: "False",
+    evidence: "A bleached coral is not yet a dead coral; if temperatures fall back within a few weeks, the algae can return and the colony may recover fully.",
+    coach: {
+      why: "Teks berkata koral yang memutih <span class='kw'>belum mati</span> dan <span class='kw'>may recover fully</span> jika suhu turun dalam beberapa minggu. Pertanyaan berkata <span class='en'>can never recover</span>. Teks dan pertanyaan berlawanan langsung, jadi <b>FALSE</b>.",
+      trap: "Perangkap utamanya adalah kata absolut <span class='kw'>never</span>. Kalau pertanyaan memakai never / always / all / only, periksa dengan teliti: satu kalimat saja di teks yang membolehkan pengecualian sudah membuat pernyataan itu FALSE, bukan NOT GIVEN.",
+      steps: [
+        "Tandai kata absolut di pertanyaan: <span class='kw'>never</span>.",
+        "Cari topik <span class='en'>bleaching + recover</span> di paragraf B lewat kata yang tidak berubah: <span class='en'>bleached</span>.",
+        "Tanya satu hal: apakah teks bilang pemulihan <i>mungkin</i>? Ya (<span class='en'>may recover fully</span>) &rarr; pernyataan bertentangan &rarr; FALSE."
+      ]
+    }
+  },
+  {
+    id: "R-ENV-03", skill: "reading", band: 8, type: "tfng", topic: "Environment", passage: "coral",
+    instr: "Do the following statements agree with the information in the passage? Choose TRUE, FALSE or NOT GIVEN.",
+    prompt: "Most marine biologists now support assisted evolution.",
+    answer: "Not Given",
+    evidence: "A third position, increasingly common, treats the two approaches as complementary rather than competing.",
+    coach: {
+      why: "Teks menyebut tiga posisi dan mengatakan posisi ketiga <span class='kw'>increasingly common</span> (makin umum). Tapi teks tidak pernah memberi <span class='kw'>proporsi</span> siapa mayoritas, dan posisi ketiga bukan sama dengan mendukung assisted evolution saja. Tidak ada informasinya &rarr; <b>NOT GIVEN</b>.",
+      trap: "Ini perangkap <span class='kw'>True vs Not Given</span> yang paling sering memakan nilai. <span class='en'>increasingly common</span> (makin banyak) tidak sama dengan <span class='en'>most</span> (mayoritas). Tren bukan jumlah. Kalau teks tidak menyebut angka atau kata mayoritas, jangan pernah menyimpulkan sendiri.",
+      steps: [
+        "Lingkari kata pengukur jumlah di pertanyaan: <span class='kw'>Most</span>.",
+        "Cari apakah teks punya kata jumlah yang setara: <span class='en'>most / the majority / two thirds</span>. Di sini tidak ada, hanya <span class='en'>one group</span>, <span class='en'>critics</span>, <span class='en'>a third position</span>.",
+        "Tidak ada ukuran jumlah &rarr; jangan menebak dari logika &rarr; NOT GIVEN."
+      ]
+    }
+  },
+  {
+    id: "R-ENV-04", skill: "reading", band: 6, type: "gap", topic: "Environment", passage: "coral",
+    instr: "Complete the sentence. Write NO MORE THAN ONE WORD OR A NUMBER from the passage.",
+    prompt: "Reefs that once bleached every twenty-seven years are now bleaching every ______ years.",
+    answer: "six", alt: ["6"],
+    evidence: "Reefs that once bleached every twenty-seven years are now bleaching every six, far too frequently for slow-growing species to rebuild.",
+    coach: {
+      why: "Kalimat di paragraf B memakai struktur kontras <span class='kw'>once ... are now ...</span>. Angka lama 27 tahun, angka baru <span class='kw'>six</span>. Jawaban yang diminta adalah angka kedua, bukan yang pertama.",
+      trap: "Dua perangkap sekaligus. Pertama, <span class='kw'>angka pengecoh</span>: twenty-seven ada di kalimat yang sama dan menggoda. Kedua, <span class='kw'>batas kata</span>: kalau Anda menulis <span class='en'>six years</span> pada instruksi ONE WORD, jawaban dihitung salah walaupun isinya benar.",
+      steps: [
+        "Baca instruksinya dulu dan tulis batasnya di kertas: 1 kata / angka.",
+        "Scan angka di teks (angka paling mudah dicari), lalu baca penanda waktu: <span class='en'>once</span> = dulu, <span class='en'>now</span> = sekarang.",
+        "Ambil kata persis dari teks, tanpa menambah kata bantu seperti <span class='en'>years</span> yang sudah ada di soal."
+      ]
+    }
+  },
+  {
+    id: "R-ENV-05", skill: "reading", band: 7, type: "mcq", topic: "Environment", passage: "coral",
+    instr: "Choose the correct letter, A, B, C or D.",
+    prompt: "What does the writer say about the cost of protecting reefs?",
+    options: [
+      "It is impossible to calculate with any accuracy.",
+      "It is lower than the value of what reefs deliver.",
+      "It is paid mainly by the tourism industry.",
+      "It has fallen steadily in recent years."
+    ],
+    answer: "It is lower than the value of what reefs deliver.",
+    evidence: "The cost of protecting them, by almost every published estimate, remains lower than the cost of replacing what they provide.",
+    coach: {
+      why: "Kalimat terakhir paragraf D: biaya melindungi <span class='kw'>lower than</span> biaya menggantikan apa yang diberikan terumbu. Pilihan B adalah parafrase langsung: <span class='en'>the value of what reefs deliver</span> = <span class='en'>the cost of replacing what they provide</span>.",
+      trap: "Pilihan A memakai kata <span class='en'>impossible to calculate</span>, padahal teks justru menyebut <span class='en'>almost every published estimate</span> (banyak perhitungan sudah ada) - ini <span class='kw'>pembalikan makna</span>. Pilihan C dan D menyebut kata yang ada di teks (tourism, recent) tapi klaimnya tidak pernah dibuat: itu <span class='kw'>distractor words</span>.",
+      steps: [
+        "Ubah pertanyaan menjadi kata kunci: <span class='kw'>cost + protecting</span>.",
+        "Temukan kalimatnya, lalu tutup pilihan jawaban dan jawab dengan kalimat Anda sendiri: biaya melindungi lebih murah.",
+        "Baru buka pilihan dan cari yang cocok maknanya. Buang pilihan yang hanya meminjam kata dari teks tanpa klaim yang sama."
+      ]
+    }
+  },
+
+  /* ---------- Reading: Technology & Education (matching headings) ---------- */
+  {
+    id: "R-EDU-01", skill: "reading", band: 7, type: "headings", topic: "Education", passage: "classroom",
+    instr: "Choose the correct heading for Paragraph C from the list of headings.",
+    prompt: "Paragraph C",
+    bank: HEADING_BANK,
+    options: HEADING_BANK,
+    answer: "iii. Who actually gains from the technology",
+    evidence: "The students who benefit most are those who already study independently; learners who need prompting tend to drift when a screen replaces a watchful adult.",
+    coach: {
+      why: "Paragraf C seluruhnya membahas <span class='kw'>siapa</span> yang untung dan siapa yang tidak: siswa mandiri untung, siswa yang butuh dorongan malah tertinggal. Judul iii (<span class='en'>Who actually gains</span>) menangkap ide utama itu.",
+      trap: "Judul ii (<span class='en'>How adaptive software changes a lesson</span>) terasa benar karena paragraf C juga menyebut software, tapi itu ide <span class='kw'>paragraf B</span>. Matching Headings diuji pada <span class='kw'>ide utama</span>, bukan pada kata yang muncul. Judul v dan vi menyebut biaya dan penolakan guru: dua hal yang tidak dibahas sama sekali.",
+      steps: [
+        "Baca <span class='kw'>kalimat pertama dan terakhir</span> paragraf saja; di IELTS ide utama biasanya ada di situ.",
+        "Rumuskan ide itu dalam 3-4 kata Anda sendiri: <i>siapa yang diuntungkan</i>.",
+        "Cocokkan dengan daftar judul, dan buang judul yang hanya benar untuk satu detail kecil di paragraf."
+      ]
+    }
+  },
+  {
+    id: "R-EDU-02", skill: "reading", band: 8, type: "headings", topic: "Education", passage: "classroom",
+    instr: "Choose the correct heading for Paragraph D from the list of headings.",
+    prompt: "Paragraph D",
+    bank: HEADING_BANK,
+    options: HEADING_BANK,
+    answer: "iv. A narrower but clearer role",
+    evidence: "What has emerged is a more modest claim.",
+    coach: {
+      why: "Kata kunci paragraf D adalah <span class='kw'>a more modest claim</span> (klaim yang lebih sederhana): software bagus untuk drill, buruk untuk membaca kebingungan siswa. Itu persis arti judul iv: peran yang <span class='kw'>lebih sempit tapi lebih jelas</span>.",
+      trap: "Perangkapnya adalah <span class='kw'>parafrase abstrak</span>. Kata <span class='en'>narrower</span> tidak ada di paragraf; yang ada <span class='en'>modest</span> dan pembagian tugas. Peserta Band 6 mencari kata yang sama, peserta Band 8 mencari <span class='kw'>fungsi</span> paragraf: di sini fungsinya menyempitkan klaim besar di paragraf A.",
+      steps: [
+        "Cari kalimat yang berisi penilaian penulis, bukan data. Di sini: <span class='en'>What has emerged is a more modest claim.</span>",
+        "Terjemahkan ke ide: klaimnya diperkecil, tapi jadi lebih pasti.",
+        "Pilih judul yang menggambarkan <i>perubahan ukuran klaim</i>, bukan yang mengulang topik umum teks."
+      ]
+    }
+  },
+  {
+    id: "R-EDU-03", skill: "reading", band: 6, type: "tfng", topic: "Education", passage: "classroom",
+    instr: "Do the following statements agree with the information in the passage? Choose TRUE, FALSE or NOT GIVEN.",
+    prompt: "Pressey's machine let students move on after an incorrect answer.",
+    answer: "False",
+    evidence: "In 1924 Sidney Pressey built a device that asked a question, waited for a lever to be pulled, and only moved on when the answer was right.",
+    coach: {
+      why: "Teks: mesin itu <span class='kw'>only moved on when the answer was right</span>. Artinya jawaban salah menghentikan siswa. Pertanyaan mengatakan sebaliknya &rarr; <b>FALSE</b>.",
+      trap: "Perangkapnya ada pada kata kecil <span class='kw'>only</span>. Kalau Anda membaca cepat dan melewatkannya, kalimat itu terbaca seperti netral dan Anda akan memilih NOT GIVEN. Di TRUE/FALSE/NOT GIVEN, kata fungsi (only, never, unless, except) sering menjadi penentu jawaban.",
+      steps: [
+        "Cari nama diri atau tahun lebih dulu: <span class='kw'>Pressey</span> / <span class='kw'>1924</span>. Keduanya tidak bisa diparafrase, jadi paling cepat ditemukan.",
+        "Baca kalimatnya utuh sampai titik, termasuk kata kecil.",
+        "Balik logikanya: <i>only if right</i> = <i>tidak bisa lanjut kalau salah</i> &rarr; bertentangan &rarr; FALSE."
+      ]
+    }
+  },
+  {
+    id: "R-EDU-04", skill: "reading", band: 7, type: "mcq", topic: "Education", passage: "classroom",
+    instr: "Choose the correct letter, A, B, C or D.",
+    prompt: "According to the final paragraph, what is software reliably good at?",
+    options: [
+      "Spotting confusion that a student cannot describe",
+      "Replacing adult supervision in the classroom",
+      "Repeated practice that can be graded",
+      "Teaching learners who need frequent prompting"
+    ],
+    answer: "Repeated practice that can be graded",
+    evidence: "Software is reliable at drill, the repeated, gradable practice that consumes a great deal of classroom time, and poor at the work teachers describe as the heart of the job: noticing confusion before a student can name it.",
+    coach: {
+      why: "Teks menjelaskan <span class='kw'>drill</span> dengan definisinya sendiri: <span class='en'>the repeated, gradable practice</span>. Pilihan C hanya mengubah urutan kata itu, jadi C benar.",
+      trap: "Pilihan A adalah <span class='kw'>pembalikan peran</span>: teks menyebut hal itu sebagai kelemahan software (<span class='en'>poor at</span>), bukan kekuatannya. Ini perangkap klasik - kalimatnya memang ada di teks, tapi dengan <span class='kw'>polaritas terbalik</span>. Pilihan D memakai kata <span class='en'>prompting</span> dari paragraf C untuk mengecoh.",
+      steps: [
+        "Perhatikan arah pertanyaan: <span class='kw'>good at</span> (kekuatan), bukan kelemahan.",
+        "Temukan kalimat yang memuat dua sisi (<span class='en'>reliable at ... and poor at ...</span>) dan pisahkan keduanya dengan jelas.",
+        "Ambil hanya sisi yang diminta soal. Jika sebuah pilihan berisi sisi yang lain, langsung buang."
+      ]
+    }
+  },
+
+  /* ---------- Listening transcript: Health ---------- */
+  {
+    id: "L-HEA-01", skill: "listening", band: 6, type: "gap", topic: "Health", passage: "sleep",
+    instr: "Complete the notes. Write ONE WORD OR A NUMBER only.",
+    prompt: "Participants slept only ______ hours a night for two weeks.",
+    answer: "six", alt: ["6"],
+    evidence: "participants were restricted to six hours a night for two weeks",
+    coach: {
+      why: "Penanda di rekaman adalah <span class='kw'>restricted to</span> (dibatasi menjadi). Angka yang mengikutinya adalah <span class='kw'>six</span>. Angka lain di bagian itu (two weeks, fourteen, twenty-four) menjawab pertanyaan lain.",
+      trap: "Di Listening, perangkap nomor satu adalah <span class='kw'>angka berurutan</span>. Pembicara menyebut 6, 2, 14, dan 24 dalam beberapa detik. Kalau Anda hanya menunggu angka tanpa menunggu <span class='kw'>kata sebelum angka</span>, Anda akan menulis angka yang salah.",
+      steps: [
+        "Sebelum audio mulai, baca soal dan tandai kata yang akan Anda dengar persis sebelum jawaban: <span class='kw'>hours a night</span>.",
+        "Tulis apa yang Anda dengar dalam bentuk apa pun (6 atau six) - keduanya diterima bila instruksi mengizinkan angka.",
+        "Cek batas kata. Jangan tulis <span class='en'>six hours</span> karena kata <span class='en'>hours</span> sudah tercetak di soal."
+      ]
+    }
+  },
+  {
+    id: "L-HEA-02", skill: "listening", band: 7, type: "gap", topic: "Health", passage: "sleep",
+    instr: "Complete the notes. Write ONE WORD OR A NUMBER only.",
+    prompt: "By day fourteen, reaction times matched those of people who had been awake for ______ hours.",
+    answer: "twenty-four", alt: ["24"],
+    evidence: "By day fourteen their reaction times were as poor as those of people who had stayed awake for twenty-four hours straight.",
+    coach: {
+      why: "Perbandingannya ditandai dengan <span class='kw'>as poor as</span>. Yang dibandingkan adalah orang yang terjaga <span class='kw'>twenty-four hours</span>. Jadi jawabannya 24 (atau twenty-four).",
+      trap: "Ada dua angka dalam satu kalimat: <span class='en'>day fourteen</span> dan <span class='en'>twenty-four hours</span>. Soal sudah menyebut <i>day fourteen</i>, yang artinya angka itu <span class='kw'>sudah terpakai</span>. Aturan praktis: angka yang sudah muncul di soal tidak akan menjadi jawabannya.",
+      steps: [
+        "Tandai angka yang sudah ada di soal, lalu abaikan angka itu saat mendengar.",
+        "Dengarkan penanda perbandingan: <span class='en'>as ... as</span>, <span class='en'>the same as</span>, <span class='en'>equivalent to</span>.",
+        "Tulis angka dalam bentuk digit kalau ragu ejaannya. <span class='en'>24</span> aman, <span class='en'>twentyfour</span> tanpa tanda hubung berisiko dianggap salah."
+      ]
+    }
+  },
+  {
+    id: "L-HEA-03", skill: "listening", band: 7, type: "gap", topic: "Health", passage: "sleep",
+    instr: "Complete the notes. Write ONE WORD only.",
+    prompt: "In the laboratory, full recovery of attention took about a ______ of unrestricted sleep.",
+    answer: "week", alt: ["weeks"],
+    evidence: "full recovery of attention took closer to a week of unrestricted sleep",
+    coach: {
+      why: "Rekaman: <span class='kw'>closer to a week</span>. Kata yang hilang adalah <span class='kw'>week</span>. Penandanya adalah frasa <span class='en'>full recovery of attention</span>, yang diulang hampir sama di soal.",
+      trap: "Perangkap di sini adalah <span class='kw'>pengecoh sebelum jawaban</span>: pembicara lebih dulu menyebut <span class='en'>a single long weekend</span>. Banyak peserta menulis <i>weekend</i>. Dengarkan sampai habis - IELTS sering menaruh jawaban salah lebih dulu, lalu mengoreksinya dengan <span class='en'>but / however / in fact / actually</span>.",
+      steps: [
+        "Tandai kata sebelum jeda jawaban: <span class='kw'>took</span> / <span class='kw'>closer to</span>.",
+        "Jangan menulis jawaban pertama yang terdengar mirip; tunggu kalimat selesai.",
+        "Cek bentuk tunggal/jamak dengan kata sandang di soal: ada <span class='kw'>a</span> sebelum titik-titik, jadi jawabannya harus tunggal (week, bukan weeks)."
+      ]
+    }
+  },
+  {
+    id: "L-HEA-04", skill: "listening", band: 7, type: "mcq", topic: "Health", passage: "sleep",
+    instr: "Choose the correct letter, A, B, C or D.",
+    prompt: "Which habit had the clearest effect, according to the lecturer?",
+    options: [
+      "A fixed bedtime",
+      "A fixed wake-up time",
+      "Avoiding light in the evening",
+      "Catching up on sleep at weekends"
+    ],
+    answer: "A fixed wake-up time",
+    evidence: "the one with the clearest effect was a fixed wake-up time, more effective in our data than a fixed bedtime",
+    coach: {
+      why: "Dosen menyebut langsung: efek paling jelas adalah <span class='kw'>a fixed wake-up time</span>, dan menambahkan bahwa itu lebih efektif daripada jam tidur tetap. Jadi B.",
+      trap: "Pilihan A disebut di kalimat yang sama, hanya saja sebagai <span class='kw'>pembanding yang kalah</span>. Ini perangkap <span class='en'>comparison distractor</span>: kalau Anda mendengar dua pilihan dalam satu kalimat, jawabannya ditentukan oleh kata pembanding (<span class='en'>more effective than</span>), bukan oleh mana yang terdengar lebih dulu.",
+      steps: [
+        "Baca semua pilihan sebelum audio, dan perkirakan mana yang akan disebut sebagai pembanding.",
+        "Dengarkan kata superlatif atau pembanding: <span class='en'>the clearest, the most, more ... than</span>.",
+        "Pilih yang berada di <span class='kw'>sisi menang</span> dari kata pembanding itu."
+      ]
+    }
+  },
+
+  /* ---------- Reading: History ---------- */
+  {
+    id: "R-HIS-01", skill: "reading", band: 6, type: "tfng", topic: "History", passage: "roads",
+    instr: "Do the following statements agree with the information in the passage? Choose TRUE, FALSE or NOT GIVEN.",
+    prompt: "Roman roads were built mainly to support trade.",
+    answer: "False",
+    evidence: "Its purpose was never primarily commercial.",
+    coach: {
+      why: "Teks: tujuannya <span class='kw'>never primarily commercial</span>, dan jalan dibangun untuk memindahkan tentara. <span class='en'>Commercial</span> adalah parafrase dari <span class='en'>trade</span>, jadi pertanyaan bertentangan dengan teks &rarr; <b>FALSE</b>.",
+      trap: "Kalimat berikutnya menyebut <span class='en'>trade followed the legions</span>. Kata <i>trade</i> muncul, dan itu menggoda Anda menjawab TRUE. Perhatikan <span class='kw'>urutan sebab-akibat</span>: perdagangan <i>mengikuti</i> tentara, bukan alasan jalan dibangun.",
+      steps: [
+        "Cari parafrase kata kunci, bukan kata kunci itu sendiri: trade &rarr; <span class='kw'>commercial</span>.",
+        "Perhatikan kata negatif dan pembatas: <span class='kw'>never primarily</span>.",
+        "Pastikan arah hubungannya sama (A menyebabkan B, atau B mengikuti A). Arah terbalik = FALSE."
+      ]
+    }
+  },
+  {
+    id: "R-HIS-02", skill: "reading", band: 7, type: "mcq", topic: "History", passage: "roads",
+    instr: "Choose the correct letter, A, B, C or D.",
+    prompt: "Why do many modern European routes still follow Roman alignments?",
+    options: [
+      "The original paving blocks are still in use.",
+      "The routes were chosen by careful surveying.",
+      "European law protects historic roads.",
+      "The roads avoid hills completely."
+    ],
+    answer: "The routes were chosen by careful surveying.",
+    evidence: "not because the stones survive, since most do not, but because the surveying was sound",
+    coach: {
+      why: "Teks memberi jawabannya dalam struktur <span class='kw'>not because X, but because Y</span>. X = batunya awet (dibantah), Y = <span class='kw'>the surveying was sound</span> (pengukuran jalurnya tepat). Jawaban ada di bagian Y.",
+      trap: "Pilihan A adalah bagian X - yaitu alasan yang <span class='kw'>sudah dibantah teks</span>. Struktur <i>not ... but ...</i> adalah salah satu perangkap favorit IELTS karena kedua pilihan ada di kalimat yang sama. Pilihan D juga salah karena teks berkata insinyur justru memotong bukit, bukan menghindarinya.",
+      steps: [
+        "Cari penanda penjelasan sebab: <span class='en'>because, since, as, due to</span>.",
+        "Kalau ada pola <span class='kw'>not because ... but because ...</span>, tandai keduanya dan beri label: <i>dibantah</i> dan <i>benar</i>.",
+        "Pilih jawaban dari bagian yang benar, lalu pastikan tidak ada kata absolut berlebihan (<span class='en'>completely, all, only</span>) di pilihan itu."
+      ]
+    }
+  },
+
+  /* ---------- Writing Task 1 ---------- */
+  {
+    id: "W1-TEC-01", skill: "writing", band: 8, type: "mcq", topic: "Technology", passage: "task1",
+    instr: "Choose the best overview sentence for this Task 1 answer.",
+    prompt: "Which sentence works best as the overview (the 'Overall' sentence) of this report?",
+    options: [
+      "In this chart we can see many interesting numbers about internet access in four different countries.",
+      "Overall, household internet access rose in all four countries, with Norway and Japan remaining the highest throughout and Kenya the lowest despite the fastest proportional growth.",
+      "Japan was 48% in 2005 and 93% in 2020, Mexico was 9% and then 61%, and Kenya was 2% and then 29%.",
+      "Internet access matters for modern households, so governments should invest much more in it."
+    ],
+    answer: "Overall, household internet access rose in all four countries, with Norway and Japan remaining the highest throughout and Kenya the lowest despite the fastest proportional growth.",
+    evidence: "Summarise the information by selecting and reporting the main features, and make comparisons where relevant.",
+    coach: {
+      why: "Overview yang baik memuat <span class='kw'>tren umum</span> (semua naik) dan <span class='kw'>posisi ekstrem</span> (tertinggi dan terendah) tanpa menyebut angka satu per satu. Pilihan B melakukan keduanya, jadi memenuhi kriteria <span class='en'>Task Achievement</span> Band 7+.",
+      trap: "Tiga perangkap umum ada di pilihan lain. A tidak menyebut tren apa pun (<span class='kw'>kosong</span>). C hanya mendaftar angka - itu tubuh laporan, bukan overview, dan di Task 1 laporan tanpa overview hampir selalu tertahan di Band 5-6. D memberi <span class='kw'>opini</span>, dan opini di Task 1 Academic dihitung sebagai keluar dari tugas.",
+      steps: [
+        "Tulis overview sebelum paragraf data, dan mulai dengan penanda <span class='kw'>Overall</span>.",
+        "Isi dengan dua hal saja: arah tren untuk semua data + yang tertinggi/terendah.",
+        "Larangan di overview: angka rinci, sebab-akibat, dan opini. Simpan angka untuk paragraf tubuh."
+      ]
+    }
+  },
+  {
+    id: "W1-TEC-02", skill: "writing", band: 7, type: "mcq", topic: "Technology", passage: "task1",
+    instr: "Choose the sentence that reports the data accurately.",
+    prompt: "Which sentence describes the figures for Mexico accurately?",
+    options: [
+      "Mexico's access increased almost sevenfold, from 9% to 61%.",
+      "Mexico's access rose by 9 percentage points to reach 61%.",
+      "Mexico's access overtook Japan's by 2020.",
+      "Mexico's access increased by 61% over the period."
+    ],
+    answer: "Mexico's access increased almost sevenfold, from 9% to 61%.",
+    evidence: "Mexico: 9% to 61%.",
+    coach: {
+      why: "9% menjadi 61% berarti naik sekitar <span class='kw'>6,8 kali</span>, jadi <span class='en'>almost sevenfold</span> akurat. Menyebut kelipatan adalah cara bagus menunjukkan <span class='en'>Lexical Resource</span> di Task 1, selama angkanya memang benar.",
+      trap: "Perangkap <span class='kw'>percentage vs percentage point</span>. Naik dari 9% ke 61% adalah +52 <i>percentage points</i>, bukan +9 (pilihan B salah) dan bukan +61% (pilihan D salah). Pilihan C salah fakta: Jepang 93%, jauh di atas Meksiko. Kesalahan jenis ini menurunkan skor Task Achievement karena datanya dilaporkan keliru.",
+      steps: [
+        "Hitung dua hal sebelum menulis: selisih (61 - 9 = 52 poin) dan kelipatan (61 / 9 &asymp; 6,8).",
+        "Pilih kata sesuai jenis angkanya: <span class='kw'>percentage points</span> untuk selisih, <span class='kw'>-fold / times</span> untuk kelipatan.",
+        "Cek ulang klaim perbandingan antar negara di data sebelum menuliskannya."
+      ]
+    }
+  },
+
+  /* ---------- Writing Task 2 ---------- */
+  {
+    id: "W2-EDU-01", skill: "writing", band: 8, type: "mcq", topic: "Education", passage: "task2",
+    instr: "Choose the best thesis statement for this discussion essay.",
+    prompt: "Which sentence is the strongest thesis for the introduction?",
+    options: [
+      "This essay will discuss both views and then give my own opinion about this topic.",
+      "While free tuition clearly widens access, I believe a means-tested system, free for low-income students and subsidised for the rest, balances fairness against the cost to taxpayers.",
+      "I completely disagree with tuition fees because education is a human right and governments have plenty of money.",
+      "There are many advantages and disadvantages of free university education, which I will explain below."
+    ],
+    answer: "While free tuition clearly widens access, I believe a means-tested system, free for low-income students and subsidised for the rest, balances fairness against the cost to taxpayers.",
+    evidence: "In a discussion essay the examiner looks for a clear position that is maintained throughout, both views covered fairly, and each body paragraph controlled by one topic sentence.",
+    coach: {
+      why: "Thesis B menyebut <span class='kw'>posisi yang jelas</span> (sistem means-tested) sekaligus mengakui sisi lain lewat <span class='kw'>While ...</span>. Itu yang dicari penilai pada <span class='en'>Task Response</span> Band 7-8: bukan sekadar menyebut akan membahas, tapi sudah menyatakan sikap.",
+      trap: "A dan D adalah <span class='kw'>kalimat kosong</span> - hanya mengumumkan rencana. Banyak peserta memakainya karena terasa aman, tetapi penilai menganggapnya tidak menjawab tugas. C menyalahi instruksi <span class='en'>discuss both views</span> karena langsung menolak satu sisi, dan memakai klaim berlebihan (<span class='en'>plenty of money</span>) tanpa alasan.",
+      steps: [
+        "Tentukan posisi Anda dulu dalam satu kalimat bahasa Indonesia, baru terjemahkan.",
+        "Gunakan pola konsesi: <span class='kw'>While + pandangan lain</span>, <span class='kw'>I believe + posisi Anda</span>.",
+        "Pastikan posisi itu bisa dibagi menjadi 2 paragraf tubuh. Kalau tidak bisa, posisinya masih terlalu samar."
+      ]
+    }
+  },
+  {
+    id: "W2-EDU-02", skill: "writing", band: 7, type: "mcq", topic: "Education", passage: "task2",
+    instr: "Choose the best topic sentence.",
+    prompt: "You are writing the body paragraph that explains why some people think students should pay. Which topic sentence is best?",
+    options: [
+      "Secondly, paying tuition fees is good for students and also for universities.",
+      "Those who defend tuition fees usually begin from the question of who benefits: because a degree raises an individual's lifetime earnings, they argue, the individual should carry part of the cost.",
+      "In my opinion students must pay because it is fair and universities need money and the government cannot pay for everything and it is very expensive.",
+      "People in different countries think very differently about university tuition fees."
+    ],
+    answer: "Those who defend tuition fees usually begin from the question of who benefits: because a degree raises an individual's lifetime earnings, they argue, the individual should carry part of the cost.",
+    evidence: "each body paragraph controlled by one topic sentence",
+    coach: {
+      why: "B menyatakan <span class='kw'>satu ide pengendali</span> (siapa yang diuntungkan, dia yang membayar) dan menandai dengan jelas bahwa ini pandangan orang lain lewat <span class='en'>they argue</span>. Paragraf jadi mudah dikembangkan dan <span class='en'>Coherence and Cohesion</span> terjaga.",
+      trap: "A memakai <span class='kw'>penanda hampa</span>: <span class='en'>Secondly</span> tanpa ide, dan menumpuk dua topik (siswa dan universitas) dalam satu paragraf. C adalah <span class='kw'>kalimat beranak-pinak</span> dengan tiga <span class='en'>and</span>: justru menurunkan nilai tata bahasa, bukan menaikkannya. D terlalu umum sehingga paragraf tidak punya arah.",
+      steps: [
+        "Satu paragraf, satu ide. Tulis idenya dalam 5 kata sebelum menulis kalimatnya.",
+        "Kalau paragraf itu menjelaskan pandangan orang lain, tandai dengan <span class='kw'>Those who ... argue</span> atau <span class='kw'>Supporters claim</span> supaya tidak tertukar dengan opini Anda.",
+        "Hindari dua ide dalam satu topic sentence, dan jangan memakai <span class='en'>Firstly/Secondly</span> sebagai pengganti ide."
+      ]
+    }
+  },
+
+  /* ---------- Grammar / Lexical starter ---------- */
+  {
+    id: "G-GEN-01", skill: "grammar", band: 7, type: "gap", topic: "Grammar", passage: "grammar0",
+    instr: "Complete the sentence. Write ONE WORD only.",
+    prompt: "Despite ______ warned about the storm, the crew set out at dawn.",
+    answer: "being", alt: ["having been"],
+    evidence: "Grammatical Range and Accuracy is one of four scoring criteria in Writing and Speaking.",
+    coach: {
+      why: "<span class='kw'>Despite</span> adalah preposisi, bukan konjungsi, jadi harus diikuti kata benda atau <span class='kw'>-ing form</span>. Karena kru <i>diperingatkan</i> (pasif), bentuknya <span class='kw'>being warned</span>. Satu kata yang diminta: <b>being</b>.",
+      trap: "Kesalahan paling umum adalah menulis <span class='en'>Despite they were warned</span> atau <span class='en'>Despite of</span>. Aturannya: <span class='kw'>despite / in spite of + V-ing</span>, sedangkan <span class='kw'>although / even though + klausa lengkap</span>. Menukar keduanya adalah penanda khas jawaban Band 6.",
+      steps: [
+        "Lihat kata penghubungnya dulu: despite / in spite of &rarr; butuh -ing; although / though &rarr; butuh subjek + verba.",
+        "Tentukan aktif atau pasif: apakah subjeknya melakukan atau menerima? Di sini kru menerima peringatan &rarr; pasif &rarr; <span class='en'>being + V3</span>.",
+        "Hitung batas kata. Kalau hanya satu kata diizinkan, isi slot pertama (<span class='en'>being</span>) dan biarkan <span class='en'>warned</span> yang sudah tersedia di soal."
+      ]
+    }
+  }
+];
+
+/* =====================================================================
+   LAYER 2a — TEMPLATE DATASETS (part 1 of 2)
+   Each row is tiny on purpose: the engine in Layer 2c turns ONE row into
+   several different question types, so 160 rows become 450+ questions.
+   Row shape for "slot" generators:  { ex, a, w:[3 wrong], why }
+   "ex" must contain "___" where the answer goes.
+   ===================================================================== */
+
+var GEN_COLL = {
+  key: "coll", skill: "grammar", topic: "Collocation", band: 7,
+  name: "Academic verb + noun collocation",
+  focus: "Di IELTS, <span class='kw'>collocation</span> (pasangan kata yang lazim) dinilai pada kriteria <span class='en'>Lexical Resource</span>. Kata yang artinya mirip belum tentu boleh dipasangkan.",
+  trapText: "Pengecoh pada soal tipe ini selalu kata kerja yang <span class='kw'>artinya mirip</span> tapi tidak pernah dipakai bersama kata benda itu oleh penulis akademik. Menerjemahkan dari bahasa Indonesia kata per kata adalah penyebab utama kesalahan ini.",
+  steps: [
+    "Temukan kata bendanya dulu (misalnya <span class='en'>research, threat, role</span>) - kata benda itulah yang menentukan kata kerjanya.",
+    "Ingat pasangan yang pernah Anda lihat di teks akademik, bukan terjemahan harfiah dari bahasa Indonesia.",
+    "Uji dengan cepat: apakah Anda pernah membaca frasa ini di artikel atau Cambridge test? Jika tidak pernah, hampir pasti bukan collocation."
+  ],
+  rows: [
+    { ex: "The team will ___ research into coastal erosion.", a: "conduct", w: ["make", "do", "take"], why: "<span class='en'>research</span> berpasangan dengan <span class='kw'>conduct</span> atau <span class='kw'>carry out</span>. <span class='en'>make research</span> adalah kesalahan terjemahan yang sangat umum." },
+    { ex: "It is too early to ___ any firm conclusions.", a: "draw", w: ["take", "build", "pull"], why: "<span class='en'>conclusion</span> selalu dipasangkan dengan <span class='kw'>draw</span> (menarik kesimpulan). Kebetulan sama dengan bahasa Indonesia: <i>menarik</i> kesimpulan." },
+    { ex: "Rising seas ___ a serious threat to low-lying cities.", a: "pose", w: ["give", "bring", "put"], why: "<span class='en'>threat / risk / challenge</span> berpasangan dengan <span class='kw'>pose</span>. Ini frasa wajib untuk esai lingkungan Band 7+." },
+    { ex: "Teachers ___ a crucial role in early literacy.", a: "play", w: ["take", "do", "act"], why: "<span class='en'>role</span> hanya berpasangan dengan <span class='kw'>play</span>. <span class='en'>act a role</span> dipakai di teater, bukan di tulisan akademik." },
+    { ex: "The campaign aims to ___ awareness of plastic waste.", a: "raise", w: ["lift", "grow", "rise"], why: "<span class='kw'>raise awareness</span> adalah frasa tetap. Perhatikan juga: <span class='en'>raise</span> butuh objek, <span class='en'>rise</span> tidak." },
+    { ex: "The committee failed to ___ a consensus on the issue.", a: "reach", w: ["arrive", "catch", "hold"], why: "<span class='kw'>reach a consensus / an agreement</span>. <span class='en'>arrive</span> butuh preposisi (<span class='en'>arrive at</span>), jadi tidak bisa berdiri sendiri di sini." },
+    { ex: "The council will ___ the new policy in March.", a: "implement", w: ["perform", "commit", "obey"], why: "<span class='kw'>implement a policy</span> = menjalankan kebijakan. <span class='en'>obey</span> dipakai oleh warga yang mematuhi, bukan oleh pembuat kebijakan." },
+    { ex: "The report fails to ___ the issue of long-term funding.", a: "address", w: ["reply", "respond", "react"], why: "<span class='kw'>address an issue</span> = membahas/menangani masalah. <span class='en'>respond</span> dan <span class='en'>react</span> wajib diikuti <span class='en'>to</span>." },
+    { ex: "Students can ___ access to the archive online.", a: "gain", w: ["win", "earn", "catch"], why: "<span class='kw'>gain access</span> adalah pasangan tetap. <span class='en'>win</span> untuk lomba, <span class='en'>earn</span> untuk uang atau rasa hormat." },
+    { ex: "Governments must ___ urgent measures to cut emissions.", a: "take", w: ["do", "bring", "hold"], why: "<span class='kw'>take measures / take steps / take action</span>. Semuanya memakai <span class='en'>take</span>, tidak pernah <span class='en'>do</span>." },
+    { ex: "The study ___ light on a long-standing puzzle.", a: "sheds", w: ["puts", "gives", "opens"], why: "<span class='kw'>shed light on</span> = memberi penjelasan baru. Frasa ini sangat sering muncul di passage Reading akademik." },
+    { ex: "Few drivers ___ attention to the new signage.", a: "pay", w: ["do", "make", "bring"], why: "<span class='kw'>pay attention</span> adalah frasa tetap, dan setelahnya memakai <span class='en'>to</span>." },
+    { ex: "The project failed to ___ its original goal.", a: "achieve", w: ["arrive", "succeed", "overcome"], why: "<span class='kw'>achieve a goal / target</span>. <span class='en'>succeed</span> butuh <span class='en'>in + V-ing</span>, jadi strukturnya tidak cocok di slot ini." },
+    { ex: "The author ___ a clear distinction between the two terms.", a: "draws", w: ["takes", "gives", "holds"], why: "<span class='kw'>draw a distinction</span> (juga <span class='en'>make a distinction</span>). Pola <span class='en'>draw + kata benda abstrak</span> sangat produktif: draw a conclusion, draw a comparison." },
+    { ex: "Police will ___ a full investigation into the fire.", a: "launch", w: ["raise", "throw", "settle"], why: "<span class='kw'>launch an investigation / a campaign / an inquiry</span> = memulai sesuatu yang besar dan resmi." },
+    { ex: "Residents have ___ concerns about the new traffic scheme.", a: "voiced", w: ["spoken", "talked", "said"], why: "<span class='kw'>voice concerns</span> = menyampaikan keberatan. <span class='en'>speak</span> dan <span class='en'>talk</span> tidak bisa langsung diikuti objek seperti ini." },
+    { ex: "The ruling ___ an important precedent for future cases.", a: "sets", w: ["builds", "puts", "places"], why: "<span class='kw'>set a precedent / a target / a deadline / a record</span>. Hafalkan kelompok ini bersama-sama." },
+    { ex: "Supply could not ___ the growing demand for lithium.", a: "meet", w: ["reach", "answer", "catch"], why: "<span class='kw'>meet demand / meet a deadline / meet requirements</span> = memenuhi. Ini salah satu collocation paling sering dipakai di Task 1 dan 2." }
+  ]
+};
+
+var GEN_PREP = {
+  key: "prep", skill: "grammar", topic: "Dependent prepositions", band: 6,
+  name: "Dependent preposition",
+  focus: "Preposisi yang menempel pada kata sifat atau kata kerja tertentu (<span class='en'>dependent prepositions</span>) tidak bisa ditebak dari logika - harus dihafal sebagai satu paket.",
+  trapText: "Perangkap utamanya adalah <span class='kw'>interferensi bahasa pertama</span>: preposisi dalam bahasa Indonesia sering tidak sejajar dengan bahasa Inggris (<i>bertanggung jawab atas</i> &rarr; <span class='en'>responsible for</span>, bukan <span class='en'>responsible of</span>). Kesalahan satu kata kecil ini langsung terlihat oleh penilai.",
+  steps: [
+    "Cari kata sebelum titik-titik (kata sifat atau kata kerja). Kata itu yang memilih preposisinya, bukan kata sesudahnya.",
+    "Ucapkan paket lengkapnya dalam hati: <span class='en'>responsible for</span>, <span class='en'>depend on</span>, <span class='en'>consist of</span>.",
+    "Jangan menerjemahkan dari bahasa Indonesia. Kalau ragu, pilih paket yang pernah Anda lihat tertulis, bukan yang terdengar enak."
+  ],
+  rows: [
+    { ex: "Human activity is largely responsible ___ coral bleaching.", a: "for", w: ["of", "to", "with"], why: "<span class='kw'>responsible for</span> + penyebab atau tugas. <span class='en'>responsible to</span> hanya dipakai untuk atasan (bertanggung jawab kepada seseorang)." },
+    { ex: "Crop yields depend ___ the timing of the rains.", a: "on", w: ["of", "from", "in"], why: "<span class='kw'>depend on / rely on</span>. Bentuk kata bendanya juga sama: <span class='en'>dependent on</span>." },
+    { ex: "The course consists ___ four compulsory modules.", a: "of", w: ["in", "from", "with"], why: "<span class='kw'>consist of</span> = terdiri dari. Perhatikan: kata ini tidak pernah dipakai dalam bentuk pasif (<span class='en'>is consisted of</span> salah)." },
+    { ex: "Deforestation can result ___ severe soil loss.", a: "in", w: ["to", "on", "with"], why: "<span class='kw'>result in</span> = menyebabkan (akibat ada di belakang). Bandingkan <span class='kw'>result from</span> = disebabkan oleh. Arahnya berlawanan." },
+    { ex: "Cycling to work contributes ___ better air quality.", a: "to", w: ["in", "for", "with"], why: "<span class='kw'>contribute to</span> = ikut menyebabkan atau ikut menyumbang. Frasa wajib untuk esai sebab-akibat." },
+    { ex: "Few drivers are aware ___ the new speed limit.", a: "of", w: ["at", "for", "on"], why: "<span class='kw'>aware of</span>. Bentuk kata bendanya <span class='en'>awareness of</span>, jadi satu paket yang sama." },
+    { ex: "The device is capable ___ running for three days.", a: "of", w: ["to", "for", "in"], why: "<span class='kw'>capable of + V-ing</span>. Bandingkan <span class='en'>able to + V1</span>: artinya sama, strukturnya berbeda." },
+    { ex: "She became interested ___ marine biology at school.", a: "in", w: ["on", "for", "about"], why: "<span class='kw'>interested in</span> + hal atau V-ing. Ini salah satu kesalahan tersering pelajar Indonesia (<span class='en'>interested about</span>)." },
+    { ex: "Many large cities suffer ___ chronic congestion.", a: "from", w: ["of", "with", "by"], why: "<span class='kw'>suffer from</span> + masalah atau penyakit. Tanpa <span class='en'>from</span>, <span class='en'>suffer</span> berarti menanggung kerugian (<span class='en'>suffer losses</span>)." },
+    { ex: "The team succeeded ___ reducing waste by half.", a: "in", w: ["to", "at", "on"], why: "<span class='kw'>succeed in + V-ing</span>. Jangan tertukar dengan <span class='en'>manage to + V1</span>." },
+    { ex: "Critics blamed the policy ___ rising rents.", a: "for", w: ["of", "to", "with"], why: "<span class='kw'>blame X for Y</span>. Pola lain yang juga benar: <span class='en'>blame Y on X</span>. Perhatikan urutannya berubah." },
+    { ex: "Parents are increasingly concerned ___ screen time.", a: "about", w: ["of", "on", "at"], why: "<span class='kw'>concerned about</span> = khawatir. <span class='en'>concerned with</span> artinya lain: berkaitan dengan topik tertentu." },
+    { ex: "The results are similar ___ those of earlier studies.", a: "to", w: ["with", "as", "of"], why: "<span class='kw'>similar to</span>. Hanya <span class='en'>the same as</span> yang memakai <span class='en'>as</span>; <span class='en'>similar as</span> selalu salah." },
+    { ex: "Rural clinics rely ___ volunteers for transport.", a: "on", w: ["in", "of", "to"], why: "<span class='kw'>rely on / depend on / count on</span>. Satu kelompok, satu preposisi." },
+    { ex: "Vaccines protect young children ___ measles.", a: "from", w: ["of", "to", "at"], why: "<span class='kw'>protect X from Y</span> (juga <span class='en'>against</span>). Keduanya diterima, tapi <span class='en'>protect of</span> tidak ada." },
+    { ex: "The company invested heavily ___ staff training.", a: "in", w: ["on", "to", "for"], why: "<span class='kw'>invest in</span>. Kata bendanya juga: <span class='en'>investment in education</span>." },
+    { ex: "Final-year students may apply ___ a research grant.", a: "for", w: ["on", "at", "with"], why: "<span class='kw'>apply for</span> + sesuatu yang diinginkan (beasiswa, pekerjaan). <span class='en'>apply to</span> + lembaga, jadi perhatikan kata setelahnya." },
+    { ex: "The two methods differ ___ each other in one respect.", a: "from", w: ["to", "with", "than"], why: "<span class='kw'>differ from / different from</span>. <span class='en'>different than</span> hanya lazim di Amerika informal dan sebaiknya dihindari di IELTS." }
+  ]
+};
+
+var GEN_WFORM = {
+  key: "wform", skill: "grammar", topic: "Word formation", band: 7,
+  name: "Word form (noun / verb / adjective / adverb)",
+  focus: "Satu akar kata punya beberapa bentuk. Yang menentukan bentuk mana yang dipakai adalah <span class='kw'>posisinya di kalimat</span>, bukan artinya.",
+  trapText: "Semua pilihan punya arti yang sama, jadi Anda tidak bisa memilih dengan menerjemahkan. Perangkapnya adalah <span class='kw'>slot gramatikal</span>: setelah <span class='en'>the</span> atau kata sifat biasanya butuh kata benda, sebelum kata benda butuh kata sifat, dan untuk menerangkan kata kerja butuh adverb.",
+  steps: [
+    "Lihat kata di <b>kiri</b> slot: <span class='en'>the / a / this / his</span> &rarr; butuh kata benda.",
+    "Lihat kata di <b>kanan</b> slot: ada kata benda &rarr; butuh kata sifat; ada kata kerja atau kata sifat &rarr; butuh adverb.",
+    "Baru pilih bentuk dari akar kata yang diberikan. Kalau masih ragu, periksa apakah kalimatnya sudah punya kata kerja utama - kalau sudah, slot itu bukan kata kerja."
+  ],
+  rows: [
+    { ex: "The ___ of the water samples took three weeks. (ANALYSE)", a: "analysis", w: ["analyse", "analytical", "analytically"], why: "Setelah <span class='en'>The</span> dan sebelum <span class='en'>of</span> harus kata benda: <span class='kw'>analysis</span>. Bentuk jamaknya <span class='en'>analyses</span>." },
+    { ex: "Engineers worked through the night to ___ the bridge. (STRONG)", a: "strengthen", w: ["strong", "strength", "strongly"], why: "Setelah <span class='en'>to</span> butuh kata kerja dasar: <span class='kw'>strengthen</span>. Akhiran <span class='en'>-en</span> sering membentuk kata kerja (widen, deepen, shorten)." },
+    { ex: "The policy had serious ___ consequences for exporters. (ECONOMY)", a: "economic", w: ["economy", "economics", "economical"], why: "Sebelum kata benda <span class='en'>consequences</span> butuh kata sifat: <span class='kw'>economic</span> (berkaitan dengan ekonomi). <span class='en'>economical</span> artinya hemat - arti yang berbeda." },
+    { ex: "The second trial was highly ___. (SUCCEED)", a: "successful", w: ["success", "succeed", "successfully"], why: "Setelah <span class='en'>was highly</span> butuh kata sifat: <span class='kw'>successful</span>. Adverb <span class='en'>highly</span> menerangkan kata sifat, bukan kata benda." },
+    { ex: "The ___ was announced at the end of the hearing. (DECIDE)", a: "decision", w: ["decide", "decisive", "decisively"], why: "Slot subjek butuh kata benda: <span class='kw'>decision</span>. Kalimat ini sudah punya kata kerja (<span class='en'>was announced</span>)." },
+    { ex: "Reading ___ improved across the whole district. (ABLE)", a: "ability", w: ["able", "ably", "enable"], why: "Subjeknya adalah frasa kata benda <span class='kw'>reading ability</span>. Dua kata benda berurutan itu normal dalam bahasa Inggris akademik." },
+    { ex: "The difference between the groups was not ___. (SIGNIFY)", a: "significant", w: ["signify", "significance", "significantly"], why: "Setelah <span class='en'>was not</span> butuh kata sifat: <span class='kw'>significant</span>. Di laporan statistik, frasa ini hampir selalu muncul." },
+    { ex: "The smartphone market is extremely ___. (COMPETE)", a: "competitive", w: ["compete", "competition", "competitively"], why: "Setelah <span class='en'>is extremely</span> butuh kata sifat: <span class='kw'>competitive</span>." },
+    { ex: "After three repeats, the method proved ___. (RELY)", a: "reliable", w: ["rely", "reliance", "reliably"], why: "<span class='en'>prove</span> di sini berfungsi seperti <span class='en'>be</span>, jadi diikuti kata sifat: <span class='kw'>reliable</span>." },
+    { ex: "Passenger ___ remains the airline's first priority. (SAFE)", a: "safety", w: ["safe", "safely", "safer"], why: "Subjek butuh kata benda: <span class='kw'>safety</span>. Pola <span class='en'>kata benda + kata benda</span> (passenger safety) sangat umum di teks akademik." },
+    { ex: "Her greatest ___ was the vaccine she developed. (ACHIEVE)", a: "achievement", w: ["achieve", "achievable", "achieving"], why: "Setelah kata sifat superlatif <span class='en'>greatest</span> butuh kata benda: <span class='kw'>achievement</span>." },
+    { ex: "Household energy ___ fell by a fifth after 2015. (CONSUME)", a: "consumption", w: ["consume", "consumer", "consuming"], why: "<span class='kw'>consumption</span> = jumlah yang dipakai. <span class='en'>consumer</span> = orangnya, jadi tidak bisa <i>turun seperlima</i>." },
+    { ex: "Every ___ must be signed by a supervisor. (APPLY)", a: "application", w: ["apply", "applicant", "applied"], why: "Yang ditandatangani adalah dokumennya: <span class='kw'>application</span>. <span class='en'>applicant</span> adalah orangnya - perhatikan beda benda dan pelaku." },
+    { ex: "The ___ to the online survey was disappointing. (RESPOND)", a: "response", w: ["respond", "responsive", "responsibly"], why: "Setelah <span class='en'>The</span> butuh kata benda: <span class='kw'>response</span>. Jangan tertukar dengan <span class='en'>responsibility</span> yang berarti tanggung jawab." },
+    { ex: "The gap between the two groups has ___ since 2010. (WIDE)", a: "widened", w: ["wide", "widely", "width"], why: "Setelah <span class='en'>has</span> butuh verba bentuk ketiga: <span class='kw'>widened</span>. Ini kata kerja utama kalimatnya." },
+    { ex: "Factory ___ doubled within a single decade. (PRODUCE)", a: "production", w: ["produce", "productive", "productively"], why: "Subjek butuh kata benda: <span class='kw'>production</span> (proses/jumlah). <span class='en'>produce</span> sebagai kata benda berarti hasil pertanian." },
+    { ex: "No ___ for the delay was offered to passengers. (EXPLAIN)", a: "explanation", w: ["explain", "explanatory", "explainable"], why: "Setelah <span class='en'>No</span> butuh kata benda: <span class='kw'>explanation</span>." },
+    { ex: "Air ___ in the valley is worst in winter. (POLLUTE)", a: "pollution", w: ["pollute", "polluted", "pollutant"], why: "<span class='kw'>pollution</span> = keadaan/proses, tidak terhitung. <span class='en'>pollutant</span> = zatnya dan bisa dihitung, jadi butuh <span class='en'>a</span> atau bentuk jamak." }
+  ]
+};
+
+/* =====================================================================
+   LAYER 2b — TEMPLATE DATASETS (part 2 of 2)
+   ===================================================================== */
+
+var GEN_ART = {
+  key: "art", skill: "grammar", topic: "Articles & quantifiers", band: 6,
+  name: "Article and quantifier",
+  focus: "Artikel (<span class='en'>a / an / the</span>) dan kuantifier (<span class='en'>few / little / none</span>) tidak ada padanannya di bahasa Indonesia, jadi harus diputuskan dari <span class='kw'>jenis kata benda</span>: terhitung atau tidak, umum atau spesifik.",
+  trapText: "Perangkapnya adalah kata benda <span class='kw'>uncountable</span> (information, evidence, research, advice) yang di bahasa Indonesia terasa bisa dihitung. Kata-kata ini tidak pernah memakai <span class='en'>a</span> dan tidak pernah berakhiran <span class='en'>-s</span>.",
+  steps: [
+    "Tentukan dulu: kata bendanya terhitung atau tidak? (<span class='en'>evidence, research, advice, information</span> = tidak terhitung).",
+    "Lalu tanya: pembaca sudah tahu benda mana yang dimaksud? Kalau ya &rarr; <span class='kw'>the</span>; kalau baru disebut &rarr; <span class='kw'>a / an</span>.",
+    "Cocokkan dengan kata kerjanya. <span class='en'>The number of X <b>has</b></span> (tunggal) vs <span class='en'>A number of X <b>have</b></span> (jamak)."
+  ],
+  rows: [
+    { ex: "___ number of species in the lake has fallen sharply.", a: "The", w: ["A", "An", "Some"], why: "<span class='kw'>The number of</span> + kata kerja tunggal (<span class='en'>has</span>). Bandingkan <span class='en'>A number of species <b>have</b></span> = beberapa spesies." },
+    { ex: "There is ___ evidence to support the claim.", a: "little", w: ["few", "a few", "many"], why: "<span class='en'>evidence</span> tidak terhitung, jadi memakai <span class='kw'>little</span>. <span class='en'>few</span> hanya untuk benda terhitung jamak." },
+    { ex: "___ of the two methods is entirely reliable.", a: "Neither", w: ["None", "Both", "Any"], why: "<span class='kw'>Neither</span> dipakai untuk <b>dua</b> hal dan memakai kata kerja tunggal. <span class='en'>None</span> dipakai untuk tiga atau lebih." },
+    { ex: "The office had ___ information about the delay.", a: "no", w: ["none", "any", "few"], why: "<span class='kw'>no</span> + kata benda. <span class='en'>none</span> berdiri sendiri tanpa kata benda, dan <span class='en'>any</span> dipakai di kalimat negatif atau tanya." },
+    { ex: "___ Amazon basin stores vast amounts of carbon.", a: "The", w: ["A", "An", "(no article)"], why: "Nama sungai, laut, pegunungan dan kawasan geografis memakai <span class='kw'>the</span>: the Amazon, the Alps, the Pacific." },
+    { ex: "Water covers most of ___ Earth's surface.", a: "the", w: ["a", "an", "(no article)"], why: "<span class='kw'>the Earth's surface</span> - benda yang hanya ada satu memakai <span class='en'>the</span>." },
+    { ex: "___ of the participants completed every task.", a: "All", w: ["Every", "Almost", "Much"], why: "<span class='kw'>All of the</span> + jamak. <span class='en'>Every</span> tidak pernah diikuti <span class='en'>of the</span>, dan <span class='en'>much</span> hanya untuk tidak terhitung." },
+    { ex: "There were ___ applicants this year than last year.", a: "fewer", w: ["less", "little", "lesser"], why: "<span class='kw'>fewer</span> untuk benda terhitung (applicants), <span class='en'>less</span> untuk tidak terhitung (less time, less water). Penilai IELTS memperhatikan ini." },
+    { ex: "A large ___ of data was lost in the transfer.", a: "amount", w: ["number", "many", "few"], why: "<span class='kw'>amount of</span> + tidak terhitung (data, money, water). <span class='en'>number of</span> + terhitung jamak." },
+    { ex: "The two groups had ___ in common beyond their age.", a: "little", w: ["few", "many", "several"], why: "<span class='kw'>little</span> di sini berdiri sendiri sebagai kata benda tidak terhitung = sedikit sekali kesamaan." },
+    { ex: "___ of the evidence presented was conclusive.", a: "None", w: ["No", "Neither", "Any"], why: "<span class='kw'>None of the</span> + kata benda. <span class='en'>No</span> tidak pernah diikuti <span class='en'>of the</span>." },
+    { ex: "She had ___ difficulty finding the original reference.", a: "no", w: ["not", "none", "any"], why: "<span class='kw'>no difficulty</span> = tidak kesulitan. <span class='en'>not</span> menegasikan kata kerja, bukan kata benda." },
+    { ex: "___ hour later, the signal returned without warning.", a: "An", w: ["A", "The", "(no article)"], why: "Pilih <span class='en'>a</span> atau <span class='en'>an</span> dari <span class='kw'>bunyi</span>, bukan huruf. <span class='en'>hour</span> dibaca /aʊə/ sehingga memakai <span class='kw'>an</span>." },
+    { ex: "Very ___ studies have examined this question directly.", a: "few", w: ["little", "much", "a little"], why: "<span class='en'>studies</span> terhitung jamak &rarr; <span class='kw'>few</span>. <span class='en'>very few</span> menekankan jumlah yang sangat sedikit." },
+    { ex: "He is one of ___ few people who can read the script.", a: "the", w: ["a", "an", "(no article)"], why: "Pola tetap <span class='kw'>one of the + jamak</span>. Setelah <span class='en'>one of</span> selalu ada penentu seperti <span class='en'>the / my / these</span>." }
+  ]
+};
+
+var GEN_LINK = {
+  key: "link", skill: "grammar", topic: "Cohesion", band: 7,
+  name: "Linking device",
+  focus: "<span class='en'>Coherence and Cohesion</span> adalah 25% nilai Writing. Yang dinilai bukan banyaknya penghubung, tapi apakah penghubungnya <span class='kw'>menunjukkan hubungan yang benar</span>: kontras, sebab, atau tambahan.",
+  trapText: "Pengecohnya adalah penghubung dari <span class='kw'>kategori yang salah</span>: memakai <span class='en'>therefore</span> (sebab-akibat) di tempat yang butuh <span class='en'>however</span> (kontras). Perangkap kedua adalah tata bahasa: <span class='en'>despite</span> diikuti kata benda, <span class='en'>although</span> diikuti klausa lengkap.",
+  steps: [
+    "Tutup pilihan jawaban. Baca kedua sisi kalimat dan tentukan hubungannya: kontras, sebab-akibat, tambahan, atau contoh.",
+    "Baru buka pilihan, dan buang semua penghubung dari kategori lain.",
+    "Cek tata bahasanya: setelah titik-titik ada kata benda atau klausa lengkap? Itu menentukan <span class='en'>despite</span> vs <span class='en'>although</span>."
+  ],
+  rows: [
+    { ex: "Production costs have fallen; ___, demand remains weak.", a: "however", w: ["therefore", "moreover", "thus"], why: "Dua sisi kalimat berlawanan (biaya turun tapi permintaan lemah), jadi butuh penanda <span class='kw'>kontras</span>." },
+    { ex: "The soil is poor and thin; ___, yields are very low.", a: "consequently", w: ["nevertheless", "however", "although"], why: "Sisi kedua adalah <span class='kw'>akibat</span> dari sisi pertama, jadi dipakai penanda hasil." },
+    { ex: "___ the heavy rain, the match continued to the final whistle.", a: "Despite", w: ["Although", "However", "Because"], why: "Setelah titik-titik ada <span class='kw'>frasa kata benda</span> (the heavy rain), jadi harus <span class='en'>despite / in spite of</span>, bukan <span class='en'>although</span>." },
+    { ex: "___ it rained heavily all afternoon, the match continued.", a: "Although", w: ["Despite", "However", "Because of"], why: "Setelah titik-titik ada <span class='kw'>klausa lengkap</span> (it rained), jadi butuh konjungsi <span class='en'>although / even though</span>." },
+    { ex: "The drug is inexpensive. ___, it is easy to store.", a: "In addition", w: ["Instead", "Otherwise", "Nonetheless"], why: "Kalimat kedua <span class='kw'>menambah</span> keunggulan, bukan membantah, jadi dipakai penanda tambahan." },
+    { ex: "Only nine students applied; ___, the course was cancelled.", a: "as a result", w: ["in contrast", "even so", "meanwhile"], why: "Pembatalan adalah <span class='kw'>akibat</span> dari sedikitnya pendaftar." },
+    { ex: "He speaks three languages; ___, he has never studied abroad.", a: "yet", w: ["so", "thus", "hence"], why: "<span class='kw'>yet</span> menandai hal yang mengejutkan atau berlawanan dengan dugaan pembaca." },
+    { ex: "Prices rose sharply in Europe, ___ they fell in Asia.", a: "whereas", w: ["therefore", "moreover", "hence"], why: "<span class='kw'>whereas / while</span> dipakai untuk membandingkan dua hal yang berlawanan dalam satu kalimat." },
+    { ex: "The data were incomplete; ___, the conclusions are provisional.", a: "for this reason", w: ["by contrast", "in any case", "for example"], why: "Menandai <span class='kw'>sebab</span> di sisi kiri dan kesimpulan di sisi kanan." },
+    { ex: "___ to popular belief, the species is not yet extinct.", a: "Contrary", w: ["Opposite", "Different", "Despite"], why: "Frasa tetap <span class='kw'>contrary to</span> = bertentangan dengan. Berguna untuk membuka paragraf yang membantah anggapan umum." },
+    { ex: "Three sites were tested. ___, only Oslo showed any change.", a: "Of these", w: ["Such as", "For instance", "In other words"], why: "<span class='kw'>Of these</span> merujuk kembali ke kelompok yang baru disebut, lalu menyempitkannya ke satu anggota." },
+    { ex: "The pilot scheme failed. ___, it was abandoned within a year.", a: "Accordingly", w: ["Conversely", "Likewise", "Meanwhile"], why: "<span class='kw'>Accordingly</span> = sesuai dengan itu, maka. Sinonim formal dari <span class='en'>therefore</span>." },
+    { ex: "She rarely attends lectures; ___, her marks are excellent.", a: "even so", w: ["as such", "hence", "thereby"], why: "<span class='kw'>even so</span> = meskipun demikian. Menandai hasil yang tidak terduga." },
+    { ex: "The method is slow ___ remarkably accurate.", a: "but", w: ["so", "thus", "hence"], why: "Dua kata sifat yang berlawanan dalam satu klausa dihubungkan dengan <span class='kw'>but</span>, bukan penanda akibat." },
+    { ex: "The trial was halted ___ serious safety concerns.", a: "owing to", w: ["owing", "due", "because"], why: "<span class='kw'>owing to / due to / because of</span> + kata benda. <span class='en'>because</span> saja butuh klausa lengkap setelahnya." }
+  ]
+};
+
+var GEN_TENSE = {
+  key: "tense", skill: "grammar", topic: "Tense & agreement", band: 7,
+  name: "Tense, agreement and conditionals",
+  focus: "Di Band 7 penilai mencari <span class='kw'>kalimat bebas kesalahan yang sering muncul</span>. Tenses dan kesesuaian subjek-kata kerja adalah dua sumber kesalahan terbesar pelajar Indonesia karena bahasa Indonesia tidak mengubah bentuk kata kerja.",
+  trapText: "Perangkapnya adalah <span class='kw'>penanda waktu</span> yang mudah terlewat (<span class='en'>by the time, since, by 2030, no sooner</span>) dan subjek panjang yang menyamarkan inti subjeknya (<span class='en'>The number of applicants</span> &rarr; intinya <i>number</i>, tunggal).",
+  steps: [
+    "Cari penanda waktunya dulu: <span class='en'>since / by / already / last year / next week</span>. Penanda itu menentukan tense.",
+    "Temukan inti subjek dengan membuang semua frasa <span class='en'>of ...</span> di belakangnya, lalu cocokkan tunggal atau jamak.",
+    "Untuk kalimat pengandaian, cek pasangannya: <span class='en'>If + present &rarr; will</span>; <span class='en'>If + past &rarr; would</span>; <span class='en'>If + had V3 &rarr; would have V3</span>."
+  ],
+  rows: [
+    { ex: "By the time the report appeared, the species ___ already disappeared.", a: "had", w: ["has", "have", "was"], why: "Dua kejadian lampau: yang lebih dulu memakai <span class='kw'>past perfect (had + V3)</span>. Penandanya <span class='en'>by the time</span>." },
+    { ex: "If the funding ___ approved, the trial will begin in June.", a: "is", w: ["will be", "would be", "was"], why: "Conditional tipe 1: <span class='kw'>If + present simple</span>, lalu <span class='en'>will</span> di klausa utama. Jangan pakai <span class='en'>will</span> setelah <span class='en'>if</span>." },
+    { ex: "If governments ___ acted sooner, the costs would have been lower.", a: "had", w: ["have", "would have", "did"], why: "Conditional tipe 3 (penyesalan masa lalu): <span class='kw'>If + had + V3</span> berpasangan dengan <span class='en'>would have been</span>." },
+    { ex: "She ___ in Jakarta since she finished her degree.", a: "has lived", w: ["lives", "lived", "is living"], why: "<span class='kw'>since</span> menuntut <span class='en'>present perfect</span>: mulai di masa lalu dan masih berlanjut." },
+    { ex: "The committee ___ the proposal at next Tuesday's meeting.", a: "will discuss", w: ["discusses", "has discussed", "discussed"], why: "Penanda waktu <span class='kw'>next Tuesday</span> menuntut bentuk masa depan." },
+    { ex: "While the data ___ being collected, two sensors failed.", a: "was", w: ["is", "were", "had"], why: "<span class='en'>data</span> di sini diperlakukan tunggal sebagai satu kumpulan, dan <span class='en'>while</span> menuntut bentuk <span class='kw'>past continuous</span>." },
+    { ex: "Neither of the two samples ___ contaminated.", a: "was", w: ["were", "have", "are"], why: "<span class='kw'>Neither of</span> memakai kata kerja tunggal dalam penulisan formal, walaupun kata bendanya jamak." },
+    { ex: "The number of applicants ___ risen sharply this year.", a: "has", w: ["have", "are", "were"], why: "Inti subjeknya adalah <span class='kw'>the number</span> (tunggal), bukan <span class='en'>applicants</span>. Buang frasa <span class='en'>of ...</span> untuk mengecek." },
+    { ex: "A series of experiments ___ conducted at the site last year.", a: "was", w: ["were", "have been", "are"], why: "Inti subjek <span class='kw'>a series</span> = tunggal. Pola yang sama berlaku untuk <span class='en'>a range of, a set of</span>." },
+    { ex: "Had the warning been issued earlier, lives ___ have been saved.", a: "could", w: ["can", "will", "shall"], why: "Ini conditional tipe 3 dengan inversi (<span class='en'>Had ...</span>). Klausa utamanya butuh <span class='kw'>would / could / might + have + V3</span>." },
+    { ex: "It is essential that every sample ___ labelled before storage.", a: "be", w: ["is", "was", "being"], why: "Setelah <span class='kw'>It is essential / vital / crucial that</span> dipakai bentuk subjunctive: kata kerja dasar tanpa perubahan." },
+    { ex: "No sooner ___ the alarm sounded than the building emptied.", a: "had", w: ["has", "did", "was"], why: "Pola tetap <span class='kw'>No sooner had + S + V3 + than ...</span>. Struktur inversi seperti ini menaikkan nilai Grammatical Range." },
+    { ex: "The bridge ___ in 1890 and is still in daily use.", a: "was built", w: ["built", "has built", "was building"], why: "Jembatan menerima tindakan, jadi harus <span class='kw'>pasif</span>, dan tahun 1890 menuntut past simple." },
+    { ex: "Scientists ___ the vaccine for ten years before it was approved.", a: "had tested", w: ["have tested", "tested", "were testing"], why: "Pengujian selesai <span class='kw'>sebelum</span> peristiwa lampau lain (<span class='en'>was approved</span>), jadi past perfect." },
+    { ex: "Not only ___ costs rise, but quality also fell.", a: "did", w: ["do", "had", "was"], why: "Setelah <span class='kw'>Not only</span> di awal kalimat terjadi inversi seperti pertanyaan: <span class='en'>did + S + V1</span>." }
+  ]
+};
+
+/* ---- paraphrase bank: 2 variants per row (forward + reverse) ---- */
+var GEN_PARA = {
+  key: "para", skill: "reading", topic: "Paraphrase", band: 7,
+  name: "Paraphrase recognition",
+  focus: "Hampir semua soal Reading dan Listening diuji lewat <span class='kw'>parafrase</span>: kata di soal sengaja dibuat berbeda dari kata di teks. Melatih pasangan parafrase adalah cara tercepat menaikkan kecepatan membaca.",
+  trapText: "Pengecohnya selalu memakai <span class='kw'>topik yang sama tapi arah yang berbeda</span>: naik vs turun, banyak vs sedikit, pasti vs mungkin. Membaca sekilas membuat Anda menangkap topiknya saja dan melewatkan arahnya.",
+  steps: [
+    "Tentukan <span class='kw'>arah</span> frasa aslinya dulu: positif atau negatif, naik atau turun, besar atau kecil.",
+    "Buang semua pilihan yang arahnya berbeda, walaupun topiknya sama.",
+    "Dari sisa pilihan, pilih yang <span class='kw'>kekuatannya</span> sama (<span class='en'>almost impossible</span> &ne; <span class='en'>completely impossible</span>)."
+  ],
+  rows: [
+    { o: "a sharp decline", a: "a steep fall", w: ["a slow drop", "a small rise", "a steady increase"], why: "<span class='en'>sharp</span> dan <span class='en'>steep</span> sama-sama berarti tajam dan cepat; <span class='en'>decline</span> = <span class='en'>fall</span>." },
+    { o: "widely available", a: "easy to obtain", w: ["expensive to buy", "rarely found", "newly invented"], why: "<span class='en'>widely available</span> berbicara tentang kemudahan memperoleh, bukan harga atau usia produk." },
+    { o: "a key factor", a: "a major cause", w: ["a minor detail", "a final result", "a possible delay"], why: "<span class='en'>key</span> = utama/penting, dan <span class='en'>factor</span> adalah penyebab, bukan hasil." },
+    { o: "largely ignored", a: "mostly overlooked", w: ["carefully studied", "strictly banned", "widely praised"], why: "<span class='en'>largely</span> = <span class='en'>mostly</span>; <span class='en'>ignored</span> = <span class='en'>overlooked</span>. Arahnya negatif." },
+    { o: "unprecedented growth", a: "growth never seen before", w: ["growth that was predicted", "steady annual growth", "a return to earlier growth"], why: "Awalan <span class='kw'>un- + precedent</span> berarti belum pernah ada contohnya sebelumnya." },
+    { o: "a lack of funding", a: "insufficient money", w: ["wasted money", "private donations", "rising costs"], why: "<span class='en'>lack of</span> = kekurangan. Bukan berarti uangnya disalahgunakan atau biayanya naik." },
+    { o: "in the long run", a: "eventually", w: ["immediately", "briefly", "by accident"], why: "<span class='en'>in the long run</span> menunjuk hasil pada akhirnya, bukan hasil langsung." },
+    { o: "cost-effective", a: "good value for the money spent", w: ["extremely cheap to make", "free of charge", "difficult to afford"], why: "<span class='en'>cost-effective</span> membandingkan biaya dengan hasil, jadi tidak sama dengan <i>murah</i>." },
+    { o: "a growing body of evidence", a: "an increasing amount of proof", w: ["a single study", "conflicting opinions", "an old theory"], why: "<span class='en'>body of evidence</span> = kumpulan bukti; <span class='en'>growing</span> = makin banyak." },
+    { o: "virtually impossible", a: "almost impossible", w: ["entirely possible", "surprisingly easy", "strictly forbidden"], why: "<span class='kw'>virtually</span> berarti hampir, bukan secara maya. Ini salah satu kata yang paling sering disalahpahami." },
+    { o: "subsequently abandoned", a: "later given up", w: ["immediately adopted", "carefully repaired", "originally designed"], why: "<span class='en'>subsequently</span> = setelah itu; <span class='en'>abandon</span> = meninggalkan atau menghentikan." },
+    { o: "primarily due to", a: "mainly caused by", w: ["partly despite", "unrelated to", "delayed by"], why: "<span class='en'>primarily</span> = terutama, dan <span class='en'>due to</span> menandai sebab." },
+    { o: "a marked improvement", a: "a noticeable gain", w: ["a slight worsening", "no change at all", "a temporary pause"], why: "<span class='kw'>marked</span> di sini berarti jelas terlihat, bukan <i>ditandai</i>." },
+    { o: "scarce resources", a: "resources in short supply", w: ["unlimited resources", "natural resources", "shared resources"], why: "<span class='en'>scarce</span> berbicara tentang jumlah yang sedikit, bukan jenis sumber dayanya." },
+    { o: "a controversial decision", a: "a decision that caused disagreement", w: ["a popular decision", "a delayed decision", "a routine decision"], why: "<span class='en'>controversial</span> berarti memicu perdebatan, belum tentu salah atau terlambat." },
+    { o: "the bulk of the funding", a: "most of the funding", w: ["a small part of the funding", "the weight of the funding", "none of the funding"], why: "<span class='kw'>the bulk of</span> = sebagian besar. Jangan diterjemahkan menjadi <i>berat</i>." },
+    { o: "a plausible explanation", a: "a believable reason", w: ["a proven fact", "an impossible claim", "a detailed description"], why: "<span class='en'>plausible</span> = masuk akal, tetapi belum dibuktikan. Perbedaan kekuatan ini sering diuji." },
+    { o: "severely restricted", a: "strictly limited", w: ["slightly reduced", "fully permitted", "gradually expanded"], why: "<span class='en'>severely</span> menandakan tingkat yang berat, jadi <span class='en'>slightly</span> salah kekuatan." }
+  ]
+};
+
+/* ---- TRUE / FALSE / NOT GIVEN logic drills: 3 claims per text ---- */
+var GEN_TFNG = {
+  key: "tfng", skill: "reading", topic: "TFNG logic", band: 8,
+  name: "True / False / Not Given logic",
+  focus: "TFNG menguji <span class='kw'>logika</span>, bukan pengetahuan. FALSE berarti teks menyatakan kebalikannya. NOT GIVEN berarti teks diam soal itu - dan diam bukan berarti salah.",
+  trapText: "Perangkap terbesar adalah mengisi sendiri informasi yang <span class='kw'>masuk akal tapi tidak tertulis</span>. Kalau Anda harus menambahkan satu asumsi agar pernyataan itu benar atau salah, jawabannya hampir pasti NOT GIVEN.",
+  steps: [
+    "Pecah pernyataan menjadi bagian-bagian kecil, lalu cek setiap bagian ada atau tidak di teks.",
+    "Kalau semua bagian ada dan sejalan &rarr; TRUE. Kalau ada bagian yang <b>dibantah</b> teks &rarr; FALSE.",
+    "Kalau ada bagian yang tidak disinggung sama sekali &rarr; NOT GIVEN. Jangan memakai pengetahuan umum Anda."
+  ],
+  rows: [
+    { tx: "The library was founded in 1887 and moved to its present building in 1932. Its collection of maps is the largest in the region.",
+      cs: [ { c: "The library has been in the same building since it was founded.", a: "False", why: "Teks menyebut perpindahan gedung pada 1932, jadi pernyataan ini dibantah langsung." },
+            { c: "The library holds more maps than any other collection in the region.", a: "True", why: "<span class='en'>the largest in the region</span> = lebih banyak daripada yang lain di kawasan itu." },
+            { c: "The library charges a fee for access to its map collection.", a: "Not Given", why: "Biaya sama sekali tidak disebut. Masuk akal bukan berarti tertulis." } ] },
+    { tx: "Dr Owen published her first paper at 24. She later admitted that the results could not be replicated, and the journal withdrew the article in 1998.",
+      cs: [ { c: "Dr Owen's first paper was withdrawn by the journal.", a: "True", why: "Teks menghubungkan artikel pertama itu dengan penarikan oleh jurnal pada 1998." },
+            { c: "Dr Owen defended her results after other scientists questioned them.", a: "False", why: "Teks justru menyebut ia <span class='en'>admitted</span> hasilnya tidak bisa direplikasi - kebalikan dari membela." },
+            { c: "Dr Owen stopped doing research after 1998.", a: "Not Given", why: "Teks berhenti pada penarikan artikel dan tidak mengatakan apa pun tentang karier setelahnya." } ] },
+    { tx: "The festival attracted 40,000 visitors last year, twice the number recorded a decade ago. Organisers say most visitors now come from outside the city.",
+      cs: [ { c: "Attendance has doubled over the past ten years.", a: "True", why: "<span class='en'>twice the number recorded a decade ago</span> adalah parafrase langsung dari <i>berlipat dua dalam sepuluh tahun</i>." },
+            { c: "The majority of visitors live in the city itself.", a: "False", why: "Teks menyebut sebagian besar datang dari luar kota - arah pernyataan dibalik." },
+            { c: "The festival earns more money than it did a decade ago.", a: "Not Given", why: "Jumlah pengunjung naik, tetapi pendapatan tidak pernah disebut. Jangan menyimpulkan sendiri." } ] },
+    { tx: "Bamboo can grow up to 90 centimetres in a single day. Despite its strength, it is rarely used in high-rise construction because standards for testing it are still being developed.",
+      cs: [ { c: "Bamboo is seldom used in tall buildings.", a: "True", why: "<span class='en'>rarely used in high-rise construction</span> = jarang dipakai di gedung tinggi." },
+            { c: "Bamboo is too weak for use in construction.", a: "False", why: "Teks memakai <span class='en'>Despite its strength</span>, jadi kekuatannya justru diakui." },
+            { c: "Testing standards for bamboo will be finished next year.", a: "Not Given", why: "Teks hanya berkata standar <i>sedang</i> disusun, tanpa menyebut kapan selesai." } ] },
+    { tx: "The new tram line opened six months late and 20% over budget. Passenger numbers in the first year exceeded the forecast by a third.",
+      cs: [ { c: "The tram line cost more than planned.", a: "True", why: "<span class='en'>20% over budget</span> = melebihi anggaran." },
+            { c: "Fewer passengers used the line than expected.", a: "False", why: "Teks menyebut jumlah penumpang <span class='en'>exceeded the forecast</span> - melebihi, bukan kurang." },
+            { c: "The delay was caused by poor weather.", a: "Not Given", why: "Keterlambatan disebut, penyebabnya tidak. Penyebab yang masuk akal tetap NOT GIVEN." } ] },
+    { tx: "Honeybees navigate using the position of the sun. On cloudy days they rely on patterns of polarised light, which they can detect but humans cannot.",
+      cs: [ { c: "Humans are unable to see polarised light patterns.", a: "True", why: "<span class='en'>which they can detect but humans cannot</span> menyatakannya langsung." },
+            { c: "Honeybees cannot navigate when the sky is overcast.", a: "False", why: "Teks justru menjelaskan cara mereka bernavigasi saat berawan." },
+            { c: "Honeybees navigate more accurately than most other insects.", a: "Not Given", why: "Tidak ada perbandingan dengan serangga lain di teks." } ] },
+    { tx: "Only 12% of plastic produced since 1950 has been recycled. Recycling rates vary widely: some countries process over half their plastic waste, while others have no facilities at all.",
+      cs: [ { c: "Most plastic ever produced has not been recycled.", a: "True", why: "Kalau hanya 12% didaur ulang, maka sisanya (88%) tidak - logika angka sederhana." },
+            { c: "Recycling rates are similar across countries.", a: "False", why: "<span class='en'>vary widely</span> adalah kebalikan dari <i>serupa</i>." },
+            { c: "Countries without facilities export their plastic waste.", a: "Not Given", why: "Ekspor limbah tidak disebut sama sekali." } ] },
+    { tx: "The manuscript was discovered in a monastery in 1854 by a German scholar. Its date is disputed: most experts place it in the fourth century, though a minority argue for the fifth.",
+      cs: [ { c: "Experts disagree about when the manuscript was written.", a: "True", why: "<span class='en'>Its date is disputed</span> plus adanya dua kelompok pendapat." },
+            { c: "All experts agree the manuscript dates from the fourth century.", a: "False", why: "Kata <span class='kw'>All</span> dibantah oleh adanya <span class='en'>a minority</span> yang berpendapat lain." },
+            { c: "The scholar who found the manuscript was paid for his discovery.", a: "Not Given", why: "Pembayaran tidak pernah disinggung." } ] },
+    { tx: "Night shift workers in the study slept on average 1.5 hours less per day than day workers. The researchers did not measure diet or exercise.",
+      cs: [ { c: "Night shift workers slept less than day workers.", a: "True", why: "Dinyatakan langsung oleh angka rata-rata 1,5 jam lebih sedikit." },
+            { c: "The study also examined the participants' diets.", a: "False", why: "Teks menyatakan peneliti <span class='en'>did not measure diet</span>." },
+            { c: "Night shift workers are more likely to become ill.", a: "Not Given", why: "Dampak kesehatan tidak dibahas, walaupun itu kesimpulan yang sering kita dengar di luar teks." } ] },
+    { tx: "Venice receives around 20 million visitors a year, but fewer than 50,000 people now live in the historic centre, down from 175,000 in 1951.",
+      cs: [ { c: "The resident population of central Venice has fallen since 1951.", a: "True", why: "Dari 175.000 menjadi di bawah 50.000 adalah penurunan." },
+            { c: "More people live in central Venice than visit it each year.", a: "False", why: "Perbandingannya terbalik: 20 juta pengunjung jauh lebih banyak daripada 50.000 penduduk." },
+            { c: "Tourism is the main reason residents have left.", a: "Not Given", why: "Dua fakta disebut berdampingan, tetapi teks tidak pernah menyatakan hubungan sebab-akibat." } ] },
+    { tx: "The company recalled 300,000 devices after reports of overheating batteries. No injuries were reported, and the firm offered full refunds within two weeks.",
+      cs: [ { c: "Customers were able to get their money back.", a: "True", why: "<span class='en'>offered full refunds</span> = pengembalian uang penuh." },
+            { c: "Several customers were injured by the batteries.", a: "False", why: "Teks menyatakan <span class='en'>No injuries were reported</span>." },
+            { c: "The recall damaged the company's share price.", a: "Not Given", why: "Harga saham tidak disebut. Akibat yang kita duga sendiri bukan informasi teks." } ] },
+    { tx: "Sign language is not universal: there are more than 300 distinct sign languages worldwide. British and American sign languages are mutually unintelligible despite the shared spoken language.",
+      cs: [ { c: "Users of British and American sign language cannot easily understand each other.", a: "True", why: "<span class='en'>mutually unintelligible</span> = tidak saling dipahami." },
+            { c: "There is one sign language used around the world.", a: "False", why: "Kalimat pertama membantahnya secara eksplisit." },
+            { c: "British sign language is older than American sign language.", a: "Not Given", why: "Usia kedua bahasa tidak dibandingkan di teks." } ] }
+  ]
+};
+
+/* ---- listening gap-fill drills ---- */
+var GEN_LGAP = {
+  key: "lgap", skill: "listening", topic: "Note completion", band: 7,
+  name: "Listening note completion",
+  focus: "Di Listening, jawaban benar yang ditulis melebihi <span class='kw'>batas kata</span> tetap dinilai salah. Ejaan dan bentuk jamak juga dihitung.",
+  trapText: "Tiga perangkap khas: <span class='kw'>koreksi pembicara</span> (menyebut angka lalu meralatnya), <span class='kw'>pengecoh sebelum jawaban</span>, dan <span class='kw'>batas kata</span> yang dilanggar karena mengulang kata yang sudah tercetak di soal.",
+  steps: [
+    "Sebelum audio: garis bawahi batas kata di instruksi, dan tebak jenis jawaban (angka, nama, kata benda).",
+    "Saat mendengar: tunggu sampai kalimat selesai, karena ralat biasanya datang setelah <span class='en'>sorry, actually, in fact</span>.",
+    "Setelah menulis: baca ulang kalimat lengkapnya. Kalau ada kata yang terulang dua kali, hapus kata itu dari jawaban Anda."
+  ],
+  rows: [
+    { tr: "The workshop starts at nine thirty, not nine as printed in the programme.", q: "The workshop starts at ___.", a: "9.30", alt: ["9:30", "nine thirty", "930"], w: ["9.00", "10.30", "9.15"], why: "Pembicara <span class='kw'>meralat</span> jadwal. Jawaban yang benar selalu versi terakhir, bukan yang pertama terdengar." },
+    { tr: "You will need a passport; a driving licence is not accepted for this course.", q: "Students must bring a ___.", a: "passport", alt: [], w: ["driving licence", "student card", "bank statement"], why: "Dokumen kedua disebut untuk <span class='kw'>dibantah</span>, jadi bukan jawabannya." },
+    { tr: "The deposit is sixty pounds, refundable when you return the key.", q: "The deposit is ___ pounds.", a: "60", alt: ["sixty"], w: ["16", "70", "66"], why: "Waspadai pasangan bunyi mirip: <span class='kw'>sixty</span> vs <span class='kw'>sixteen</span>. Tekanan ada di suku kata pertama untuk -ty." },
+    { tr: "Meetings are held every fortnight on a Thursday afternoon.", q: "Meetings take place every ___.", a: "fortnight", alt: ["two weeks"], w: ["week", "month", "Thursday morning"], why: "<span class='kw'>fortnight</span> = dua minggu. Kosakata Inggris-Britania yang sering muncul di Listening." },
+    { tr: "Please email the coordinator, that is C-A-L-D-W-E-L-L, before Friday.", q: "Contact the coordinator, Ms ___.", a: "Caldwell", alt: [], w: ["Coldwell", "Caldwall", "Cardwell"], why: "Nama yang <span class='kw'>dieja</span> hampir selalu menjadi jawaban. Tulis huruf demi huruf saat didengar." },
+    { tr: "The library closes at eight on weekdays but at five at weekends.", q: "At weekends the library closes at ___.", a: "5", alt: ["five", "5.00", "5pm"], w: ["8", "6", "7"], why: "Dua waktu dalam satu kalimat. Penentunya adalah kata <span class='kw'>at weekends</span> di soal." },
+    { tr: "Tutorials last fifty minutes, although the first one runs for a full hour.", q: "Most tutorials last ___ minutes.", a: "50", alt: ["fifty"], w: ["15", "60", "45"], why: "Kata <span class='kw'>Most</span> di soal mengarah ke angka umum, bukan ke pengecualian yang disebut setelahnya." },
+    { tr: "Hand in the assignment to the department office, room 4B, not to your tutor.", q: "Submit the assignment to room ___.", a: "4B", alt: ["4b"], w: ["4D", "14B", "B4"], why: "Kombinasi angka dan huruf harus ditulis persis. Huruf B dan D mudah tertukar saat didengar." },
+    { tr: "The fee covers materials but excludes the field trip, which costs an extra twenty-five pounds.", q: "The field trip costs an extra ___ pounds.", a: "25", alt: ["twenty-five", "twenty five"], w: ["20", "15", "35"], why: "Kata kunci <span class='kw'>extra</span> memisahkan biaya tambahan dari biaya utama." },
+    { tr: "Bring waterproof boots. Gloves are provided, so there is no need to buy any.", q: "Participants should bring waterproof ___.", a: "boots", alt: [], w: ["gloves", "jackets", "bags"], why: "Benda kedua disebut sebagai <span class='kw'>yang tidak perlu dibawa</span> - pengecoh klasik." },
+    { tr: "The talk is in the Ashby Building, opposite the main car park.", q: "The talk is in the ___ Building.", a: "Ashby", alt: [], w: ["Ashley", "Asby", "Ashbey"], why: "Nama gedung biasanya tidak dieja, jadi tulis apa yang Anda dengar dan periksa ejaan yang paling masuk akal." },
+    { tr: "Aim for two thousand words; anything over that will not be marked.", q: "The essay should be about ___ words.", a: "2000", alt: ["2,000", "two thousand"], w: ["200", "20000", "1000"], why: "Angka besar sering salah tulis. Hitung nolnya saat mendengar <span class='kw'>thousand</span>." },
+    { tr: "The survey ran for three months, from January to March inclusive.", q: "The survey lasted ___ months.", a: "3", alt: ["three"], w: ["2", "4", "12"], why: "Angka disebut langsung lalu dikonfirmasi oleh rentang bulannya. Dua petunjuk untuk satu jawaban." },
+    { tr: "Parking permits are available from reception, but only for postgraduate students.", q: "Permits are available only to ___ students.", a: "postgraduate", alt: ["post-graduate"], w: ["undergraduate", "international", "part-time"], why: "Kata pembatas <span class='kw'>only for</span> menandai jawaban yang dicari." },
+    { tr: "Please note the seminar has moved from Room 12 to the Harris Lecture Theatre.", q: "The seminar will now be held in the ___ Lecture Theatre.", a: "Harris", alt: [], w: ["Harrison", "Haris", "Room 12"], why: "Perpindahan tempat: jawabannya adalah lokasi <span class='kw'>baru</span>, bukan yang lama." }
+  ]
+};
+
+var TEMPLATE_GENERATORS = [GEN_COLL, GEN_PREP, GEN_WFORM, GEN_ART, GEN_LINK, GEN_TENSE, GEN_PARA, GEN_TFNG, GEN_LGAP];
+
+/* =====================================================================
+   LAYER 2c — QUESTION ENGINE (no DOM in this layer, so it can be tested)
+   Questions are materialised lazily: the index holds tiny descriptors and
+   a question object is only built the first time it is shown.
+   ===================================================================== */
+
+var TARGET_TOTAL = 1000;          // the goal the progress bar counts towards
+var PAGE_SIZE = 100;              // navigator page size
+
+function rotate(arr, n) {
+  var out = arr.slice(), k = n % out.length;
+  return out.slice(k).concat(out.slice(0, k));
+}
+function slotFill(ex, word) {
+  if (word === "(no article)") return ex.replace("___ ", "").replace("___", "");
+  return ex.replace("___", word);
+}
+function stripHint(ex) { return ex.replace(/\s*\([A-Z]+\)\s*$/, ""); }
+function blank(ex) { return ex.replace("___", "______"); }
+
+function distractorNote(list) {
+  return " Pengecoh pada soal ini: <b>" + list.join("</b>, <b>") + "</b>.";
+}
+
+/* ---------- builders for the "slot" generators (ex / a / w / why) ---------- */
+function buildSlot(gen, row, variant, seed) {
+  var base = {
+    skill: gen.skill, band: gen.band, topic: gen.topic,
+    inline: { label: gen.name, title: gen.topic, paras: [{ t: "FOCUS", text: gen.focus }] },
+    evidence: stripHint(slotFill(row.ex, row.a)),
+    coach: { why: row.why, trap: gen.trapText, steps: gen.steps }
+  };
+  if (variant === 0) {
+    base.type = "gap";
+    base.instr = "Complete the sentence. Write ONE WORD only.";
+    base.prompt = blank(row.ex);
+    base.answer = row.a;
+    base.alt = row.alt || [];
+  } else if (variant === 1) {
+    base.type = "mcq";
+    base.instr = "Choose the word that completes the sentence correctly.";
+    base.prompt = blank(row.ex);
+    base.options = rotate([row.a].concat(row.w), seed % 4);
+    base.answer = row.a;
+    base.coach.trap = gen.trapText + distractorNote(row.w);
+  } else {
+    base.type = "mcq";
+    base.band = Math.min(8, gen.band + 1);
+    base.instr = "Only one of these sentences is correct. Choose it.";
+    base.prompt = "Which sentence is correct?";
+    var ex = stripHint(row.ex);
+    base.options = rotate([slotFill(ex, row.a)].concat(row.w.map(function (x) { return slotFill(ex, x); })), seed % 4);
+    base.answer = slotFill(ex, row.a);
+    base.coach.trap = gen.trapText + " Tiga kalimat lain memakai " + row.w.join(", ") + ", yang tidak dipakai dalam penulisan akademik di posisi ini.";
+  }
+  return base;
+}
+
+/* ---------- paraphrase builders ---------- */
+function buildPara(gen, row, variant, seed, rows, rowIndex) {
+  var base = {
+    skill: gen.skill, band: gen.band, topic: gen.topic, type: "mcq",
+    inline: { label: gen.name, title: "Paraphrase drill", paras: [{ t: "FOCUS", text: gen.focus }] },
+    evidence: "\u201C" + row.o + "\u201D \u2192 \u201C" + row.a + "\u201D",
+    coach: { why: row.why, trap: gen.trapText + distractorNote(row.w), steps: gen.steps }
+  };
+  if (variant === 0) {
+    base.instr = "Choose the option closest in meaning to the phrase in the question.";
+    base.prompt = "Which option is closest in meaning to \u201C" + row.o + "\u201D?";
+    base.options = rotate([row.a].concat(row.w), seed % 4);
+    base.answer = row.a;
+  } else {
+    var n = rows.length;
+    var others = [rows[(rowIndex + 5) % n].o, rows[(rowIndex + 9) % n].o, rows[(rowIndex + 13) % n].o];
+    base.band = Math.min(8, gen.band + 1);
+    base.instr = "Match the meaning back to the original wording of the passage.";
+    base.prompt = "A question paraphrases the passage as \u201C" + row.a + "\u201D. Which phrase did the passage use?";
+    base.options = rotate([row.o].concat(others), seed % 4);
+    base.answer = row.o;
+    base.coach.trap = gen.trapText + " Di arah terbalik ini, pengecohnya adalah frasa akademik lain yang sama-sama umum, jadi cocokkan maknanya satu per satu.";
+  }
+  return base;
+}
+
+/* ---------- TFNG builders (one text, three claims) ---------- */
+function buildTfng(gen, row, variant) {
+  var claim = row.cs[variant];
+  return {
+    skill: gen.skill, band: gen.band, topic: gen.topic, type: "tfng",
+    inline: { label: "Reading extract", title: gen.name, paras: [{ t: "TEXT", text: row.tx }] },
+    instr: "Does the statement agree with the information in the extract? Choose TRUE, FALSE or NOT GIVEN.",
+    prompt: claim.c,
+    answer: claim.a,
+    evidence: row.tx,
+    coach: { why: claim.why, trap: gen.trapText, steps: gen.steps }
+  };
+}
+
+/* ---------- listening gap builders ---------- */
+function buildLgap(gen, row, variant, seed) {
+  var base = {
+    skill: gen.skill, band: gen.band, topic: gen.topic,
+    inline: { label: "Listening transcript", title: gen.name, paras: [{ t: "SPEAKER", text: row.tr }] },
+    evidence: row.tr,
+    coach: { why: row.why, trap: gen.trapText, steps: gen.steps }
+  };
+  if (variant === 0) {
+    base.type = "gap";
+    base.instr = "Complete the note. Write ONE WORD OR A NUMBER only.";
+    base.prompt = blank(row.q);
+    base.answer = row.a;
+    base.alt = row.alt || [];
+  } else {
+    base.type = "mcq";
+    base.instr = "Choose the answer the speaker actually gives.";
+    base.prompt = blank(row.q);
+    base.options = rotate([row.a].concat(row.w), seed % 4);
+    base.answer = row.a;
+    base.coach.trap = gen.trapText + distractorNote(row.w);
+  }
+  return base;
+}
+
+var VARIANTS = { coll: 3, prep: 3, wform: 3, art: 3, link: 3, tense: 3, para: 2, tfng: 3, lgap: 2 };
+
+/* ---------- index: starters first, then generated, interleaved ---------- */
+function buildIndex() {
+  var idx = [], i, g, v, r;
+  for (i = 0; i < QUESTION_BANK.length; i++) idx.push({ src: "bank", i: i });
+
+  var lanes = [];
+  for (g = 0; g < TEMPLATE_GENERATORS.length; g++) {
+    var gen = TEMPLATE_GENERATORS[g], lane = [];
+    for (v = 0; v < VARIANTS[gen.key]; v++) {
+      for (r = 0; r < gen.rows.length; r++) lane.push({ src: "gen", g: g, v: v, r: r });
+    }
+    lanes.push(lane);
+  }
+  var max = 0;
+  for (g = 0; g < lanes.length; g++) max = Math.max(max, lanes[g].length);
+  for (i = 0; i < max; i++) {
+    for (g = 0; g < lanes.length; g++) if (lanes[g][i]) idx.push(lanes[g][i]);
+  }
+  return idx;
+}
+
+var INDEX = buildIndex();
+var CACHE = {};
+
+function materialise(n) {
+  if (CACHE[n]) return CACHE[n];
+  var d = INDEX[n], q;
+  if (d.src === "bank") {
+    q = JSON.parse(JSON.stringify(QUESTION_BANK[d.i]));
+  } else {
+    var gen = TEMPLATE_GENERATORS[d.g], row = gen.rows[d.r];
+    if (gen.key === "para") q = buildPara(gen, row, d.v, d.r + d.v, gen.rows, d.r);
+    else if (gen.key === "tfng") q = buildTfng(gen, row, d.v);
+    else if (gen.key === "lgap") q = buildLgap(gen, row, d.v, d.r + d.v);
+    else q = buildSlot(gen, row, d.v, d.r + d.v);
+    q.id = gen.key.toUpperCase() + "-" + (d.r + 1) + "-v" + (d.v + 1);
+  }
+  if (q.type === "tfng") q.options = ["True", "False", "Not Given"];
+  q.no = n + 1;
+  CACHE[n] = q;
+  return q;
+}
+
+/* ---------- grading ---------- */
+function normalise(s) {
+  return String(s == null ? "" : s)
+    .toLowerCase()
+    .replace(/[\u2018\u2019\u201C\u201D]/g, "'")
+    .replace(/\s+/g, " ")
+    .trim()
+    .replace(/[.,;:!?'"]+$/g, "")
+    .replace(/^[.,;:!?'"]+/g, "")
+    .trim();
+}
+function isCorrect(q, given) {
+  var pool = [q.answer].concat(q.alt || []);
+  var g = normalise(given);
+  if (!g) return false;
+  for (var i = 0; i < pool.length; i++) if (normalise(pool[i]) === g) return true;
+  return false;
+}
+
+/* ---------- filtering ---------- */
+function visibleIndices(skill, band) {
+  var out = [];
+  for (var n = 0; n < INDEX.length; n++) {
+    if (skill === "all" && band === "all") { out.push(n); continue; }
+    var q = materialise(n);
+    if (skill !== "all" && q.skill !== skill) continue;
+    if (band !== "all" && String(q.band) !== String(band)) continue;
+    out.push(n);
+  }
+  return out;
+}
+
+if (typeof module !== "undefined" && module.exports) {
+  module.exports = { INDEX: INDEX, materialise: materialise, isCorrect: isCorrect, normalise: normalise, TARGET_TOTAL: TARGET_TOTAL, visibleIndices: visibleIndices };
+}
+
+/* =====================================================================
+   LAYER 3 — UI
+   ===================================================================== */
+
+var KEY = "ielts-lab-v1";
+var STATE = {
+  pos: 0, skill: "all", band: "all", mode: "practice",
+  answers: {},      // id -> { v: given, ok: bool, n: index }
+  bookmarks: {},    // id -> true
+  wrong: [],        // [{ id, n, prompt }]
+  imported: [],     // raw imported question objects (re-added on load)
+  page: 0
+};
+
+function save() {
+  try { localStorage.setItem(KEY, JSON.stringify(STATE)); } catch (e) { /* private mode / quota */ }
+}
+function load() {
+  try {
+    var raw = localStorage.getItem(KEY);
+    if (!raw) return;
+    var s = JSON.parse(raw);
+    for (var k in STATE) if (s[k] !== undefined) STATE[k] = s[k];
+  } catch (e) { /* corrupt store: start fresh rather than crash */ }
+}
+
+var $ = function (id) { return document.getElementById(id); };
+function esc(s) {
+  return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+}
+function toast(msg) {
+  var t = $("toast");
+  t.textContent = msg; t.classList.add("show");
+  clearTimeout(toast._t); toast._t = setTimeout(function () { t.classList.remove("show"); }, 2200);
+}
+
+/* ---------- imported questions ---------- */
+function sanitise(q) {   // imported JSON is untrusted input: strip markup before it reaches innerHTML
+  var clean = {};
+  var strs = ["id", "skill", "band", "type", "topic", "instr", "prompt", "answer", "evidence"];
+  strs.forEach(function (k) { if (q[k] !== undefined) clean[k] = esc(q[k]); });
+  clean.options = (q.options || []).map(esc);
+  clean.alt = (q.alt || []).map(esc);
+  var c = q.coach || {};
+  clean.coach = {
+    why: esc(c.why || "Pembahasan belum diisi untuk soal ini."),
+    trap: esc(c.trap || "Perangkap belum diisi untuk soal ini."),
+    steps: (c.steps || []).map(esc)
+  };
+  clean.inline = { label: "Imported question", title: esc(q.topic || "Batch import"), paras: [{ t: "NOTE", text: esc(q.context || "Soal ini ditambahkan lewat modal JSON.") }] };
+  clean.skill = clean.skill || "grammar";
+  clean.band = q.band || 7;
+  clean.type = clean.type || "mcq";
+  return clean;
+}
+function addImported(list, remember) {
+  var added = 0;
+  list.forEach(function (raw) {
+    if (!raw || !raw.prompt || !raw.answer) return;
+    var q = sanitise(raw);
+    q.id = "IMP-" + (QUESTION_BANK.length + 1) + "-" + Math.random().toString(36).slice(2, 6);
+    QUESTION_BANK.push(q);
+    INDEX.push({ src: "bank", i: QUESTION_BANK.length - 1 });
+    added++;
+    if (remember) STATE.imported.push(raw);
+  });
+  return added;
+}
+
+/* ---------- rendering ---------- */
+function source(q) { return q.passage ? PASSAGES[q.passage] : q.inline; }
+
+function renderLeft(q, highlight) {
+  var src = source(q);
+  var cls = src.kind === "transcript" || src.label === "Listening transcript" ? "transcript" : "passage";
+  var html = '<div class="card"><div class="eyebrow"><span class="tag">' + src.label + '</span>' +
+    '<span class="tag alt">' + esc(q.topic || "") + '</span><span class="tag band">Band ' + q.band + '</span></div>' +
+    '<h2 class="passage-title">' + src.title + '</h2><div class="' + cls + '">';
+  src.paras.forEach(function (p) {
+    var text = p.text;
+    if (highlight && q.evidence && text.indexOf(q.evidence) > -1) {
+      text = text.split(q.evidence).join("<mark>" + q.evidence + "</mark>");
+    }
+    html += '<p><span class="' + (cls === "transcript" ? "spk" : "para-no") + '">' + p.t + '</span> ' + text + "</p>";
+  });
+  html += "</div>";
+  if (q.evidence && hasEvidence(q)) {
+    html += '<div class="hint-row"><button class="btn btn-sm" id="btnHi">' +
+      (highlight ? "Sembunyikan clue sentence" : "Tampilkan clue sentence") + "</button>" +
+      '<span style="font-size:12.5px;color:var(--ink-3);align-self:center">Sorot kalimat bukti di teks</span></div>';
+  }
+  html += "</div>";
+  $("paneLeft").innerHTML = html;
+  var hi = $("btnHi");
+  if (hi) hi.onclick = function () { renderLeft(q, !highlight); };
+}
+function hasEvidence(q) {
+  var src = source(q);
+  for (var i = 0; i < src.paras.length; i++) if (src.paras[i].text.indexOf(q.evidence) > -1) return true;
+  return false;
+}
+
+function renderRight(q, list) {
+  var rec = STATE.answers[q.id];
+  var pos = list.indexOf(q._n) + 1;
+  var html = '<div class="card"><div class="qhead"><div>' +
+    '<div class="qnum">SOAL ' + q.no + " &middot; " + pos + " dari " + list.length + " (filter aktif)</div>" +
+    '<div class="qprompt">' + q.prompt + "</div></div>" +
+    '<button class="btn btn-sm" id="btnBm" title="Bookmark">' + (STATE.bookmarks[q.id] ? "\u2605" : "\u2606") + "</button></div>" +
+    '<div class="qinstr">' + q.instr + "</div>";
+
+  if (q.bank) {
+    html += '<div class="match-list"><b>List of Headings</b><ol style="list-style:none;padding-left:0">';
+    q.bank.forEach(function (h) { html += "<li>" + h + "</li>"; });
+    html += "</ol></div><div style='height:12px'></div>";
+  }
+
+  if (q.type === "gap") {
+    html += '<div class="gap-row"><input class="gap-in" id="gapIn" autocomplete="off" spellcheck="false" placeholder="Ketik jawaban Anda..." value="' +
+      (rec ? esc(rec.v) : "") + '"' + (rec ? " disabled" : "") + "></div>";
+  } else {
+    html += '<div class="opts">';
+    (q.options || []).forEach(function (o, i) {
+      var c = "opt";
+      if (rec) {
+        if (normalise(o) === normalise(q.answer)) c += " right";
+        else if (normalise(o) === normalise(rec.v)) c += " wrong";
+      }
+      html += '<button class="' + c + '" data-o="' + esc(o) + '"' + (rec ? " disabled" : "") + '>' +
+        '<span class="key">' + "ABCDEF".charAt(i) + "</span><span>" + o + "</span></button>";
+    });
+    html += "</div>";
+  }
+
+  html += '<div class="actions">';
+  if (!rec) html += '<button class="btn btn-primary" id="btnSubmit">Submit &amp; lihat pembahasan</button>';
+  html += '<button class="btn btn-ghost" id="btnPrev">&larr; Prev</button>' +
+    '<button class="btn btn-ghost" id="btnNext">Next &rarr;</button>';
+  if (rec) html += '<button class="btn btn-ghost" id="btnRetry">Coba lagi</button>';
+  html += "</div>";
+  html += '<div class="coach" id="coach"></div></div>';
+  $("paneRight").innerHTML = html;
+
+  var sel = null;
+  Array.prototype.forEach.call(document.querySelectorAll(".opt"), function (b) {
+    b.onclick = function () {
+      Array.prototype.forEach.call(document.querySelectorAll(".opt"), function (x) { x.classList.remove("sel"); });
+      b.classList.add("sel"); sel = b.getAttribute("data-o");
+    };
+  });
+  var submit = $("btnSubmit");
+  if (submit) submit.onclick = function () {
+    var given = q.type === "gap" ? $("gapIn").value : sel;
+    if (!given) { toast("Pilih atau ketik jawaban dulu."); return; }
+    grade(q, given, list);
+  };
+  var gi = $("gapIn");
+  if (gi && !rec) gi.onkeydown = function (e) { if (e.key === "Enter") grade(q, gi.value, list); };
+  $("btnPrev").onclick = function () { step(-1, list); };
+  $("btnNext").onclick = function () { step(1, list); };
+  $("btnBm").onclick = function () {
+    if (STATE.bookmarks[q.id]) delete STATE.bookmarks[q.id]; else STATE.bookmarks[q.id] = true;
+    save(); render();
+  };
+  var rt = $("btnRetry");
+  if (rt) rt.onclick = function () {
+    delete STATE.answers[q.id];
+    STATE.wrong = STATE.wrong.filter(function (x) { return x.id !== q.id; });
+    save(); render();
+  };
+  if (rec) showCoach(q, rec);
+}
+
+function grade(q, given, list) {
+  var ok = isCorrect(q, given);
+  STATE.answers[q.id] = { v: given, ok: ok, n: q._n };
+  if (!ok && !STATE.wrong.some(function (x) { return x.id === q.id; })) {
+    STATE.wrong.unshift({ id: q.id, n: q._n, prompt: q.prompt.replace(/<[^>]+>/g, "").slice(0, 70) });
+    STATE.wrong = STATE.wrong.slice(0, 50);
+  }
+  if (ok) STATE.wrong = STATE.wrong.filter(function (x) { return x.id !== q.id; });
+  save();
+  renderRight(q, list);
+  renderChrome();
+  renderNav();
+  var c = $("coach"); if (c) c.scrollIntoView({ behavior: "smooth", block: "nearest" });
+}
+
+function showCoach(q, rec) {
+  var ok = rec.ok;
+  var h = '<div class="verdict ' + (ok ? "ok" : "bad") + '"><div class="ic">' + (ok ? "\u2713" : "\u2715") + "</div><div>" +
+    "<h3>" + (ok ? "Benar!" : "Belum tepat") + "</h3>" +
+    '<p class="ans-line">Jawaban Anda: <span class="' + (ok ? "key-ans" : "mine") + '">' + esc(rec.v) + "</span>" +
+    (ok ? "" : ' &middot; Kunci: <span class="key-ans">' + q.answer + "</span>") + "</p>";
+  if (!ok && (q.alt || []).length) h += '<p style="font-size:12.5px">Jawaban lain yang diterima: ' + q.alt.join(", ") + "</p>";
+  h += "</div></div>";
+
+  h += '<div class="block"><h4><span class="dot"></span>Kenapa jawaban ini benar</h4><div class="body"><p>' +
+    q.coach.why + "</p>";
+  if (q.evidence) h += '<div class="evidence"><span>Clue sentence / bukti</span>' + q.evidence + "</div>";
+  h += "</div></div>";
+
+  h += '<div class="block trap"><h4><span class="dot"></span>Kenapa jawaban ini bisa salah?</h4><div class="body"><p>' +
+    q.coach.trap + "</p></div></div>";
+
+  h += '<div class="block formula"><h4><span class="dot"></span>Cara cepat menjawab soal seperti ini</h4><div class="body"><div class="steps">';
+  (q.coach.steps || []).forEach(function (s) { h += '<div class="step"><span class="n"></span><div>' + s + "</div></div>"; });
+  h += "</div></div></div>";
+
+  var c = $("coach");
+  c.innerHTML = h;
+  c.classList.add("show");
+}
+
+/* ---------- chrome: progress, score, navigator ---------- */
+function stats() {
+  var done = 0, ok = 0;
+  for (var k in STATE.answers) { done++; if (STATE.answers[k].ok) ok++; }
+  return { done: done, ok: ok };
+}
+function renderChrome() {
+  var s = stats();
+  $("progLabel").textContent = "Completed: " + s.done + " / " + TARGET_TOTAL + "  (bank: " + INDEX.length + ")";
+  $("accLabel").textContent = "Akurasi " + (s.done ? Math.round(s.ok / s.done * 100) : 0) + "%";
+  $("progBar").style.width = Math.min(100, s.done / TARGET_TOTAL * 100) + "%";
+  $("scoreVal").textContent = s.ok;
+}
+
+function renderNav() {
+  var list = currentList();
+  var pageCount = Math.max(1, Math.ceil(list.length / PAGE_SIZE));
+  if (STATE.page >= pageCount) STATE.page = 0;
+  var ph = "";
+  for (var p = 0; p < pageCount; p++) {
+    ph += '<button class="page-btn' + (p === STATE.page ? " on" : "") + '" data-p="' + p + '">' +
+      (p * PAGE_SIZE + 1) + "-" + Math.min(list.length, (p + 1) * PAGE_SIZE) + "</button>";
+  }
+  $("pages").innerHTML = ph;
+  Array.prototype.forEach.call(document.querySelectorAll(".page-btn"), function (b) {
+    b.onclick = function () { STATE.page = +b.getAttribute("data-p"); save(); renderNav(); };
+  });
+
+  var slice = list.slice(STATE.page * PAGE_SIZE, (STATE.page + 1) * PAGE_SIZE);
+  var gh = "";
+  slice.forEach(function (n) {
+    var q = materialise(n), rec = STATE.answers[q.id];
+    var cls = "nav-cell" + (rec ? (rec.ok ? " ok" : " bad") : "") + (n === STATE.pos ? " cur" : "");
+    gh += '<button class="' + cls + '" data-n="' + n + '">' + (n + 1) +
+      (STATE.bookmarks[q.id] ? '<span class="bm">\u2605</span>' : "") + "</button>";
+  });
+  $("navgrid").innerHTML = gh || '<div class="empty">Tidak ada soal untuk filter ini.</div>';
+  Array.prototype.forEach.call(document.querySelectorAll(".nav-cell"), function (b) {
+    b.onclick = function () { STATE.pos = +b.getAttribute("data-n"); save(); render(); closeNav(); };
+  });
+
+  var wh = "";
+  STATE.wrong.slice(0, 20).forEach(function (w) {
+    wh += '<div class="wrong-item"><b>#' + (w.n + 1) + "</b><span>" + esc(w.prompt) +
+      '</span><button class="btn btn-sm go" data-n="' + w.n + '">Ulangi</button></div>';
+  });
+  $("wrongList").innerHTML = wh || '<div style="font-size:13px;color:var(--ink-3)">Belum ada jawaban salah. Terus begini!</div>';
+  Array.prototype.forEach.call(document.querySelectorAll(".wrong-item .go"), function (b) {
+    b.onclick = function () { STATE.pos = +b.getAttribute("data-n"); save(); render(); closeNav(); };
+  });
+}
+
+/* ---------- navigation ---------- */
+var LIST_CACHE = null, LIST_KEY = "";
+function currentList() {
+  var k = STATE.skill + "|" + STATE.band + "|" + INDEX.length;
+  if (LIST_KEY !== k) { LIST_CACHE = visibleIndices(STATE.skill, STATE.band); LIST_KEY = k; }
+  return LIST_CACHE;
+}
+function step(d, list) {
+  var i = list.indexOf(STATE.pos);
+  var next = list[Math.min(list.length - 1, Math.max(0, i + d))];
+  if (next === undefined) return;
+  STATE.pos = next; save(); render();
+}
+function render() {
+  var list = currentList();
+  if (!list.length) {
+    $("paneLeft").innerHTML = '<div class="card"><div class="empty">Tidak ada soal yang cocok dengan filter ini.</div></div>';
+    $("paneRight").innerHTML = "";
+    renderChrome(); renderNav(); return;
+  }
+  if (list.indexOf(STATE.pos) === -1) STATE.pos = list[0];
+  var q = materialise(STATE.pos);
+  q._n = STATE.pos;
+  renderLeft(q, false);
+  renderRight(q, list);
+  renderChrome();
+  renderNav();
+}
+
+/* ---------- drawer + modal ---------- */
+function openNav() { $("drawer").classList.add("show"); $("scrim").classList.add("show"); renderNav(); }
+function closeNav() { $("drawer").classList.remove("show"); $("scrim").classList.remove("show"); }
+
+var SAMPLE = JSON.stringify([{
+  skill: "reading", band: 7, type: "mcq", topic: "Environment",
+  context: "Optional: short passage or transcript shown on the left.",
+  prompt: "What is the writer's main point?",
+  options: ["Option A", "Option B", "Option C", "Option D"],
+  answer: "Option B",
+  evidence: "The exact clue sentence from the passage.",
+  coach: {
+    why: "Penjelasan sederhana kenapa jawaban ini benar.",
+    trap: "Perangkap yang biasanya membuat peserta salah.",
+    steps: ["Langkah 1", "Langkah 2", "Langkah 3"]
+  }
+}], null, 2);
+
+/* ---------- exam timer ---------- */
+var timerId = null, left = 20 * 60;
+function tick() {
+  left--;
+  var m = Math.floor(left / 60), s = left % 60;
+  var el = $("timer");
+  el.textContent = m + ":" + (s < 10 ? "0" : "") + s;
+  el.classList.toggle("low", left <= 120);
+  if (left <= 0) { stopTimer(); toast("Waktu habis. Lanjutkan di practice mode untuk pembahasan."); }
+}
+function startTimer() {
+  stopTimer(); left = 20 * 60; $("timer").hidden = false; tick();
+  timerId = setInterval(tick, 1000);
+}
+function stopTimer() { if (timerId) clearInterval(timerId); timerId = null; $("timer").hidden = true; }
+
+/* ---------- boot ---------- */
+function boot() {
+  load();
+  if (STATE.imported && STATE.imported.length) addImported(STATE.imported, false);
+
+  $("fSkill").value = STATE.skill;
+  $("fBand").value = STATE.band;
+  $("fMode").value = STATE.mode;
+  if (STATE.mode === "exam") startTimer();
+
+  $("fSkill").onchange = function () { STATE.skill = this.value; STATE.page = 0; save(); render(); };
+  $("fBand").onchange = function () { STATE.band = this.value; STATE.page = 0; save(); render(); };
+  $("fMode").onchange = function () {
+    STATE.mode = this.value; save();
+    if (STATE.mode === "exam") { startTimer(); toast("Exam mode: 20 menit, pembahasan tetap muncul setelah submit."); }
+    else { stopTimer(); toast("Practice mode: tanpa batas waktu."); }
+  };
+
+  $("btnNav").onclick = openNav;
+  $("btnCloseNav").onclick = closeNav;
+  $("scrim").onclick = closeNav;
+  $("btnReset").onclick = function () {
+    if (!confirm("Hapus semua progres, bookmark dan riwayat? Soal impor tetap disimpan.")) return;
+    STATE.answers = {}; STATE.bookmarks = {}; STATE.wrong = []; STATE.pos = 0;
+    save(); render(); toast("Progres direset.");
+  };
+
+  $("btnImport").onclick = function () { $("modal").classList.add("show"); };
+  $("btnCloseModal").onclick = function () { $("modal").classList.remove("show"); };
+  $("btnSample").onclick = function () { $("jsonBox").value = SAMPLE; };
+  $("btnExport").onclick = function () {
+    $("jsonBox").value = JSON.stringify({ answers: STATE.answers, bookmarks: STATE.bookmarks, wrong: STATE.wrong }, null, 2);
+    toast("Progres diekspor ke kotak teks. Salin dan simpan.");
+  };
+  $("btnClearImported").onclick = function () {
+    STATE.imported = []; save();
+    toast("Soal impor dihapus. Muat ulang halaman untuk melihat hasilnya.");
+  };
+  $("btnDoImport").onclick = function () {
+    var msg = $("importMsg");
+    try {
+      var data = JSON.parse($("jsonBox").value);
+      if (!Array.isArray(data)) throw new Error("JSON harus berupa array [ ... ]");
+      var n = addImported(data, true);
+      if (!n) throw new Error("Tidak ada soal valid (butuh prompt dan answer)");
+      save(); LIST_KEY = ""; render();
+      msg.className = "msg ok"; msg.textContent = n + " soal ditambahkan. Total bank: " + INDEX.length + ".";
+      toast(n + " soal baru masuk ke bank.");
+    } catch (e) {
+      msg.className = "msg bad"; msg.textContent = "Gagal: " + e.message;
+    }
+  };
+
+  document.addEventListener("keydown", function (e) {
+    if (e.target.tagName === "INPUT" || e.target.tagName === "TEXTAREA") return;
+    if (e.key === "ArrowRight") step(1, currentList());
+    if (e.key === "ArrowLeft") step(-1, currentList());
+    if (e.key === "Escape") { closeNav(); $("modal").classList.remove("show"); }
+  });
+
+  render();
+}
+document.addEventListener("DOMContentLoaded", boot);
+
+</script>
+</body>
+</html>
